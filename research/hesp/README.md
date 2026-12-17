@@ -26,7 +26,7 @@ The earlier handler rejects values starting at 24. The later handler uses 27. Bo
 
 ## Reproduce with public source
 
-Run `make research` with Make and a C99 compiler. The program invokes the [existing 8.32 settings model](../../src/settings/settings.c) and a [separate 8.33 reconstruction](profile.c) scoped to this handler. The test uses variant 2. Initial values, requested values and queue depths below are decimal.
+Run `make research` with Make and a C99 compiler. The program invokes the [existing 8.32 settings model](../../src/settings/settings.c) and a [8.33 profile function](../../src/settings/settings.c) scoped to this handler. The test uses variant 2. Initial values, requested values and queue depths below are decimal.
 
 | Prior | Requested | Pending | 8.32.121 | 8.33.110 |
 |---:|---:|---:|---|---|
@@ -39,9 +39,11 @@ Run `make research` with Make and a C99 compiler. The program invokes the [exist
 
 The last row distinguishes two possible causes of rejection in a single experiment. Version 8.32.121 returns status 3 before it checks queue depth. Version 8.33.110 accepts the numeric range and returns status 4 at the queue check. Status 0 denotes completion, including an unchanged setting.
 
+The [Mac app](../../docs/macos.md) runs these same C decisions from an interactive form.
+
 ## Verify against the applications
 
-Use an authorized local copy of each [release set](../../docs/testing.md#select-a-private-package) and Node.js 22 or later. Run these commands from the project root. They use the local instruction interpreter without launching a browser.
+Use a local copy of each [release set](../../docs/testing.md#select-a-private-package) and Node.js 22 or later. Run these commands from the project root. They use the local instruction interpreter without launching a browser.
 
 ```sh
 ATLAS_ID=hesp-832 ATLAS_DIR="/path/to/first-package" make verify-profile

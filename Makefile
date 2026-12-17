@@ -41,3 +41,10 @@ audit:
 .PHONY: archive
 archive: test
 	python3 -B tools/audit.py --archive
+
+.PHONY: mac mac-check
+mac: build
+	bash tools/build-mac.sh
+
+mac-check: mac
+	"dist/Inverter Atlas.app/Contents/MacOS/InverterAtlas" --self-test

@@ -32,7 +32,8 @@ A successful rebuild accounts for the bytes of one program. A successful instruc
 | [Controller interpreter](../src/hesp/controller.js) | Word-addressed application image and explicitly selected memory | Selected routine outputs and bounded startup | Unsupported instructions halt the run |
 | [Chip model](../src/hesp/mcu.js) and [math processor](../src/hesp/cla.js) | Oscillator state, simulated registers, optional private memory | Traces, converter samples and task results | Partial peripherals and instruction timing |
 | [Electrical model](../src/hesp/inverter.js) and [grid monitor](../src/hesp/grid.js) | Model settings, load, grid, PV, battery and faults | Modeled energy, relay behavior and alarms | Independent of the two startup runs |
-| [C99 model](../src/settings/settings.c) | Register words and trial state | Decision, changes and queue effects | Independent behavior tests for the 832 paths |
+| [Mac app](macos.md) | Verified firmware package or independent C inputs | Browser bench and separate native decision study | No C replacement for the full firmware |
+| [C99 model](../src/settings/settings.c) | Register words and trial state | Decision, changes and queue effects | Selected 832 paths and the 833 E403 handler |
 | [Cabinet](../src/hesp/cabinet.js) | Contributed geometry, live display canvas and GPIO state | Projected controls and inverse touch mapping | Housing dimensions alone reveal no electrical routing |
 
 The builder reads the room file as text and extracts 15 boxes, a circular bezel and a screen rectangle. The complete drawing also opens independently. Altering screen geometry requires updating the projection tests. The browser loads verified images only after the user picks a folder. The offline display's fault ring may persist in browser storage per release. Chip inputs and memory writes stay in the current session. A user can explicitly export a private activity report.

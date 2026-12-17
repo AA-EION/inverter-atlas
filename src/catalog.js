@@ -5,7 +5,7 @@ const catalog = (() => {
   const profiles = typeof module === 'undefined' ? atlasProfiles : require('../profiles/hesp.json')
 
   function candidates(name, size) {
-    if (!/\.(bin|icl)$/i.test(name)) return []
+    if (!/\.(bin|icl|rebuilt)$/i.test(name)) return []
     return Object.entries(profiles).flatMap(([id, profile]) =>
       Object.entries(profile.files).filter(([, spec]) => spec.bytes === size)
         .map(([role, spec]) => ({id, role, sha256: spec.sha256})))
@@ -48,7 +48,7 @@ const catalog = (() => {
         if (entry.name.startsWith('.')) continue
         const file=path.join(root,entry.name)
         if (entry.isDirectory() && depth<2) walk(file,depth+1)
-        if (!entry.isFile() || !/\.(bin|icl)$/i.test(entry.name)) continue
+        if (!entry.isFile() || !/\.(bin|icl|rebuilt)$/i.test(entry.name)) continue
         const options=candidates(entry.name,fs.statSync(file).size).filter(row=>row.id===id)
         if (!options.length) continue
         const data=fs.readFileSync(file)

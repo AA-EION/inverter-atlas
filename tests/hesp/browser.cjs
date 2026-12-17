@@ -3,7 +3,7 @@
 const {JSDOM}=require('jsdom')
 const fs=require('node:fs'),assert=require('node:assert/strict')
 const {files,six,version,rating}=require('../../src/hesp/release')
-const packaged=fs.readFileSync('dist/index.html','utf8')
+const packaged=fs.readFileSync(process.argv[2] || 'dist/index.html','utf8')
 async function check(){
 const events=[],errors=[]
 let callback
@@ -28,7 +28,8 @@ assert.deepEqual(errors,[])
 const pick=el('pickBundle')
 el('package').value=process.env.ATLAS_ID
 const local=Object.entries(files).map(([role,b])=>({
- name:role.includes('.')?role:role+'.bin',size:b.length,
+ name:(process.env.ATLAS_REBUILT==='1' && ['main','grid','T5L51.bin'].includes(role))
+   ?role+'.rebuilt':role.includes('.')?role:role+'.bin',size:b.length,
  arrayBuffer:async()=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)
 }))
 Object.defineProperty(pick,'files',{value:local.slice(1),configurable:true})

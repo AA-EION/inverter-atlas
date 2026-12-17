@@ -11,6 +11,7 @@ Choose a check based on the claim you want to verify. A source test can confirm 
 | Does the reconstruction match the original instructions? | [`make verify-profile`](../research/hesp/README.md#verify-against-the-applications) | One matching package per run |
 | Can every application byte be reproduced? | [Static recovery](recovery.md) | Three program images, Python and a compatible Ghidra installation |
 | How do the selected routines interact with other components? | `make verify` | One matching package per run |
+| Can I run the tests in a local Mac application? | [Build Inverter Atlas.app](macos.md) | macOS, Apple developer tools and Node.js |
 | How can I examine a display transaction? | [Interactive simulator](#interactive-simulator) | Browser and a matching package |
 
 ## Public regression checks
@@ -26,7 +27,7 @@ The tests check both C reconstructions against 396 boundary cases per release. T
 
 ## Select a private package
 
-Keep each extracted package **outside the repository**. Use only files you are authorized to analyze. Remove unrelated files from the directory you choose. The integration tests and simulator read candidates locally and compare SHA-256 digests with [the profile manifest](../profiles/hesp.json).
+Keep each extracted package **outside the repository**. Remove unrelated files from the directory you choose. The integration tests and simulator read candidates locally and compare SHA-256 digests with [the profile manifest](../profiles/hesp.json).
 
 | Required input | Role |
 |---|---|
@@ -58,6 +59,8 @@ ATLAS_ID=hesp-832 ATLAS_DIR="/path/to/first-package" python3 -B tools/findings.p
 Choose a new directory outside the checkout. The tests generate a navigation index, less obvious routes, readback records, stage conversions, connection coverage and a screen inventory. Treat all generated artifacts as private. Keep only summary counts in public reports.
 
 ## Interactive simulator
+
+The [native Mac app](macos.md) includes a second mode that runs the reconstructed C logic. For the browser version, follow the steps below.
 
 1. The [equipment room](../models/equipment-room.html) is an independent 3D drawing contributed by the project creator. Open it in a browser to inspect the geometry without firmware.
 2. For the simulator, open a terminal in the repository folder and run `node tools/build.cjs`. Use Node.js 22 or later. Open **dist → index.html** directly. Keep both HTML files together. No web server, dependency install or device connection is required.

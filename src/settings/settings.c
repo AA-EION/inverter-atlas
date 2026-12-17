@@ -264,3 +264,19 @@ uint16_t storage_index(uint16_t key) {
     if(key>=0xfffe)return key-0xf000;
     return 0xffff;
 }
+
+/* 8.33.110, C28x word 0x9253E. This is the only 833 handler modeled here.
+ * Unlike 832, a changed profile emits just one notification. */
+WriteResult profile_833(uint16_t prior, uint16_t requested, unsigned depth) {
+    WriteResult result = {0};
+    if (requested >= 27) {
+        result.status = 3;
+    } else if (depth > 10) {
+        result.status = 4;
+    } else if (prior != requested) {
+        result.changes = 1;
+        result.key[0] = 0xe403;
+        result.value[0] = requested;
+    }
+    return result;
+}

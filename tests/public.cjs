@@ -21,6 +21,8 @@ assert.ok(!/__[A-Z_]{4,}__/.test(page))
 assert.throws(()=>catalog.select([], 'hesp-832'), /mismatched/)
 assert.throws(()=>catalog.select([], 'absent'), /supported/)
 assert.equal(catalog.candidates('drawing.html',475136).length,0)
+assert.equal(catalog.candidates('controller.rebuilt',475136).length,2)
+assert.equal(catalog.candidates('controller.rebuilt',475135).length,0)
 const hashes=new Set()
 for(const [id,p] of Object.entries(catalog.profiles)){
  assert.equal(Object.keys(p.files).length,8)

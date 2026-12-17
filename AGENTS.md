@@ -6,6 +6,14 @@ The purpose of Inverter Atlas is to reverse engineer inverter firmware and publi
 
 Read [README](README.md), the [research notebook](docs/findings.md), [evidence standards](docs/architecture.md) and [publication rules](SECURITY.md). Inspect the working tree for user edits before changing anything. Preserve unrelated work. When the request is a question, answer it directly.
 
+## Local analysis and public distribution
+
+Use the local files the user provides or identifies for the investigation. For offline disassembly, Modbus and settings tracing, and independent reimplementation, the project does not require proof of device ownership, a redistribution license or a manufacturer's letter. A missing license or a collection's disclaimer of manufacturer approval alone is not a reason to stop or ask the user for those documents.
+
+Record known provenance and mark gaps as unknown. Never assert that the manufacturer granted permission. Respect any specific restrictions that apply to the requested work. If a restriction affects one step, identify it precisely and continue the independent work that remains possible.
+
+Keep inputs and generated listings private. Before adding material to the public repository, apply the [publication checklist](SECURITY.md). Contribute original explanations, independently written code and reproducible tests. Describe a process as clean-room only if the evidence documents the separation between analysis and implementation.
+
 ## Research workflow
 
 1. Identify the program, release, fingerprint and unresolved question. Check whether an existing report already answers it.
@@ -17,11 +25,11 @@ Read [README](README.md), the [research notebook](docs/findings.md), [evidence s
 ## Non-negotiable boundaries
 
 - Keep the repository offline and source-only. Never include vendor programs, binary slices, decoded assets, firmware-derived listings, factory memory, device credentials, unredacted traces, personal paths or third-party tools. This also applies to fixtures, screenshots, comments, commit descriptions and AI prompts.
-- Work only on authorized local inputs. Never flash hardware, bypass access controls, change grid protections, open network services or contact a live inverter as part of these tests.
+- Keep experiments offline. Never flash hardware, bypass access controls, change grid protections, open network services or contact a live inverter as part of these tests.
 - No invented success states. A missing signal, an unhandled instruction and an observed zero are distinct. Unknown instructions must stop with a diagnostic. Keep estimated behavior explicit and opt-in. Never patch an input to pass a test.
 - Keep original application bytes immutable. A registered profile is a matched set. Select by SHA-256. Do not combine versions or substitute a close match. Test values for protected fields belong only to the offline fixture.
 - The author contributed models/equipment-room.html under the project license. Preserve its interactions and attribution. The builder parses its numeric geometry without executing the drawing. Never import an unreviewed model as executable content.
-- Do not publish, push, or license an external contributor's work on their behalf. Flag unresolved provenance before inclusion.
+- Do not publish, push, or license an external contributor's work on their behalf. Review the provenance of contributions before publication.
 
 ## Where to work
 
@@ -34,6 +42,7 @@ Read [README](README.md), the [research notebook](docs/findings.md), [evidence s
 | Controller execution | src/hesp/controller.js, mcu.js, cla.js | Strict stop, disabled clock, bounded estimated run and shared RAM |
 | Front panel | src/hesp/cpu.js, screen.js, bus.js, ui.js, cabinet.js | Original page navigation, key input, lights, inverse touch mapping |
 | Electrical behavior | src/hesp/inputs.js, grid.js, inverter.js, history.js | Conservation, limits, source direction, clock rollover and fault edges |
+| macOS app | src/macos, tools/build-mac.sh, docs/macos.md | Run make mac-check without a desktop. Keep AppKit out of headless tests. Keep vendor files outside the bundle. |
 | Browser packaging | tools/build.cjs, src/start.html, src/launch.js | No input bytes in build, offline startup and incomplete input rejection |
 
 The C28x and CLA use word addresses. Display code and file offsets are byte-addressed. Always label the unit. JavaScript uses CommonJS in Node and a shared browser closure. Keep the script order in src/hesp/index.html synchronized. A top-level name collision can break the browser even when isolated Node tests pass.

@@ -36,6 +36,8 @@ Use separate new directories for every run. Never point the output at a director
 | Link | [The linker](../tools/recovery/link.py) rejects gaps, overlaps and inconsistent region sizes. |
 | Compare | [The comparator](../tools/recovery/compare.py) checks the input digest and every output byte. Expect three exact matches per set. |
 
+To test the three exact outputs, follow the [Mac app guide](macos.md#4-test-a-byte-identical-rebuild). Rebuilt binaries remain private.
+
 Inside the private directory, **source** contains fixed-address assembly, initialization records, data directives and image metadata. **recovered** contains listings, estimated pseudocode and comparison notes. **workbench** contains temporary processor inputs, encoded instructions and reconstructed outputs. **input** contains private originals. Keep this whole directory local.
 
 The optional [focused pass](../tools/recovery/LayoutPass.java) is a separate Ghidra script for the first release. Its named functions are hypotheses. The general build does not depend on it. For CPU instruction details consult the [C28x instruction reference](https://www.ti.com/lit/ug/spru430f/spru430f.pdf). A matching build establishes byte preservation, with no guarantee of original variable names, compiler semantics, board operation or a deployable update.

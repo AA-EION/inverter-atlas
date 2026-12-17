@@ -41,7 +41,7 @@ This prints the reconstructed decisions side by side. It requires no vendor file
 
 ## Reconstruct a release
 
-The [Ghidra workflow](docs/recovery.md) starts from three authorized application images. It identifies entry points and RAM copies, separates instructions from startup records and other data, and checks each rebuilt program against the input. For a first pass, run the following with Python 3.10+ and a new output directory outside the checkout.
+The [Ghidra workflow](docs/recovery.md) starts from three local application images. It identifies entry points and RAM copies, separates instructions from startup records and other data, and checks each rebuilt program against the input. For a first pass, run the following with Python 3.10+ and a new output directory outside the checkout.
 
 ```sh
 python3 -B tools/recover.py hesp-832 "/path/to/extracted-release" ../private-preflight --prepare
@@ -63,10 +63,14 @@ The broader settings study covers 76 register decisions in 8.32.121. Its C imple
 
 ## Validation tools
 
+**[Build the local macOS app](docs/macos.md)** with `make mac-check`. Choose **Firmware package** to load verified original or reassembled programs. Choose **Reconstructed C** to test recovered settings logic without vendor files. The source implementation covers selected routines only.
+
 Run `make test` for the public regression suite and `make audit` to review the source distribution. The [optional simulator](docs/testing.md#interactive-simulator) helps examine display traffic, selected routines and startup traces. Its electrical model runs separately from the controller programs. No physical inverter is required.
 
 ## Contributing
 
-Contributions can start with a single documented register, a corrected address, or a reproducible finding from another family. See the [research contribution guide](CONTRIBUTING.md), [instructions for coding agents](AGENTS.md) and [publication policy](SECURITY.md).
+Local analysis and public distribution are separate steps. You can study user-supplied files offline without adding them to this repository. A missing redistribution license or a manufacturer disclaimer alone does not trigger a project approval requirement. Keep firmware and generated listings private and review any proposed public contribution against the [publication policy](SECURITY.md).
+
+Contributions can start with a single documented register, a corrected address, or a reproducible finding from another family. See the [research contribution guide](CONTRIBUTING.md) and [instructions for coding agents](AGENTS.md).
 
 [MIT license](LICENSE) for the contributed code, documentation and drawing. Firmware, extracted assets and private reconstruction outputs are excluded. Inverter Atlas is independent of the manufacturers it studies.

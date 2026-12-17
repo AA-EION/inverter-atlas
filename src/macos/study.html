@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controller settings · Inverter Atlas</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf1f4;color:#172c3a;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:30px}
+header{padding:25px 30px;background:#0e2434;color:white;border-radius:16px 16px 0 0}
+h1,h2,p{margin:0}h1{font-size:29px;letter-spacing:-.8px;margin:5px 0}
+h2{font-size:17px}header p{color:#ccdee6;max-width:80ch}
+small{font:600 12px ui-monospace,monospace;letter-spacing:.1em;color:#6be5c8}
+form,article{background:white;padding:24px;border:1px solid #d8e2e7;border-radius:13px}
+form{border-radius:0 0 16px 16px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin:16px 0}
+button,input,select{border:1px solid #c6d3dc;border-radius:8px;padding:10px;color:inherit;background:white;font:inherit}
+label{font-size:13px;color:#425a65;font-weight:600}
+input,select{display:block;width:100%;color:#172c3a;font:16px ui-monospace,monospace;margin-top:5px}
+button,summary{cursor:pointer}button:hover{border-color:#057768}
+nav{display:flex;flex-wrap:wrap;gap:7px}
+nav button{background:#f3f7f9;font-size:13px;padding:7px 11px}
+summary{color:#126959;font-weight:600}
+footer{display:flex;align-items:center;gap:15px;margin-top:19px}
+button[type=submit]{color:white;background:#086b60;border:0;padding:11px 21px;font-weight:600}
+#notice,details p,article p{font-size:14px;color:#526875}
+#results{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
+article small{color:#5e7482}article h2{font-size:22px;color:#076b5c;margin:6px 0}
+article.other h2{color:#91510d}
+ol{padding-left:24px;font:15px/1.8 ui-monospace,monospace;margin-bottom:0}
+@media(max-width:760px){main{padding:16px}.grid{grid-template-columns:1fr 1fr}article{padding:16px}}
+</style>
+<main>
+<header>
+<small>HESP &nbsp;/&nbsp; NATIVE C &nbsp;·&nbsp; NO FIRMWARE REQUIRED</small>
+<h1>Compare controller decisions</h1>
+<p>Test a single settings write against reconstructed logic. The 8.32.121 implementation covers 76 settings. For 8.33.110 only the E403 grid profile handler is available. This mode runs no display or power control loop.</p>
+</header>
+<form id="experiment">
+<nav aria-label="Examples">
+<button type="button" data-case="E403,0,9,10">Profile 9</button>
+<button type="button" data-case="E403,0,24,0">Profile 24</button>
+<button type="button" data-case="E403,0,24,11">Busy queue</button>
+<button type="button" data-case="E400,0,3000,0">Export limit</button>
+<button type="button" data-case="E01F,40,51,0">Discharge threshold</button>
+</nav>
+<div class="grid">
+<label>Register · hex<input id="key" required pattern="[a-fA-F0-9]{4}" maxlength="4" value="E403"></label>
+<label>Current value<input type="number" min="0" max="65535" value="0" required id="prior"></label>
+<label>Requested value<input type="number" min="0" max="65535" value="9" required id="value"></label>
+<label>Pending changes<input type="number" min="0" max="1024" value="10" required id="depth"></label>
+</div>
+<details>
+<summary>Test conditions</summary>
+<div class="grid">
+<label>Power limit · W<input type="number" min="0" max="65535" value="6000" required id="power"></label>
+<label>Restart · E020<input type="number" min="0" max="65535" value="55" required id="restart"></label>
+<label>Stop · E01F<input type="number" min="0" max="65535" value="50" required id="floor"></label>
+<label>Battery link · E215<select id="bms"><option>0</option><option selected>1</option><option>2</option></select></label>
+<label>Table variant<select id="variant"><option>2</option><option>4</option></select></label>
+</div>
+<p>Inputs use raw decimal words except for the register. Current value overrides the corresponding test condition. Variant 4 is available only on 8.32.121. Each run starts from fresh memory.</p>
+</details>
+<footer><button type="submit">Run comparison</button><button type="reset">Reset</button><output id="notice" aria-live="polite"></output></footer>
+</form>
+<div id="results" aria-live="polite"></div>
+</main>
+<script>
+'use strict'
+const byId=id=>document.getElementById(id)
+const form=byId('experiment'),results=byId('results'),notice=byId('notice')
+const inputs=['key','prior','value','depth','power','restart','floor','bms','variant'].map(byId)
+const hex=n=>n.toString(16).padStart(4,'0').toUpperCase()
+let revision=0
+function changed(){
+ revision++
+ results.replaceChildren()
+ notice.textContent='Run again to apply the new inputs.'
+}
+function render(row,index){
+ const {status,after,pending,writes}=row
+ const article=document.createElement('article')
+ const label=document.createElement('small'),heading=document.createElement('h2'),info=document.createElement('p')
+ label.textContent=index?'8.33.110':'8.32.121'
+ if(status)article.className='other'
+ const reason={'-1':'Outside coverage',3:'Rejected',4:'Queue busy',8:'Controller busy'}
+ heading.textContent=reason[status]??(writes.length?'Accepted':'No write')
+ info.textContent=status===-1?'No reconstructed decision for this register and variant.':
+  'Status '+status+' · Result '+after+' · '+pending+' pending'
+ article.append(label,heading,info)
+ const list=document.createElement('ol')
+ for(const [key,value] of writes){
+  const item=document.createElement('li')
+  item.textContent=hex(key)+' = '+value
+  list.append(item)
+ }
+ if(writes.length)article.append(list)
+ results.append(article)
+}
+async function run(){
+ if(!form.checkValidity()){form.querySelector('details').open=true;form.reportValidity();return}
+ const current=++revision,words=inputs.map((input,i)=>i?Number(input.value):parseInt(input.value,16))
+ results.replaceChildren()
+ try{
+  const rows=await window.webkit.messageHandlers.decision.postMessage(words)
+  if(current!==revision)return
+  rows.forEach(render)
+  notice.textContent=hex(words[0])+' · Local test only'
+ }catch(error){notice.textContent='Unable to run the native comparison. Open this page inside Inverter Atlas.'}
+}
+form.noValidate=true
+form.oninput=changed
+form.onsubmit=e=>{e.preventDefault();run()}
+form.onreset=()=>{changed();setTimeout(run,0)}
+for(const button of form.querySelectorAll('[data-case]'))button.onclick=()=>{
+ form.reset()
+ button.dataset.case.split(',').forEach((word,i)=>{inputs[i].value=word})
+}
+run()
+</script>
+</html>

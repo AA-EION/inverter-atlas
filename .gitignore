@@ -13,6 +13,7 @@
 !/docs/architecture.md
 !/docs/banner.svg
 !/docs/findings.md
+!/docs/macos.md
 !/docs/recovery.md
 !/docs/testing.md
 !/models/equipment-room.html
@@ -39,6 +40,10 @@
 !/src/hesp/screen.js
 !/src/hesp/ui.js
 !/src/launch.js
+!/src/macos/App.swift
+!/src/macos/Study.h
+!/src/macos/Study.c
+!/src/macos/study.html
 !/src/settings/settings.c
 !/src/settings/settings.h
 !/src/start.html
@@ -58,11 +63,13 @@
 !/tests/hesp/profile.cjs
 !/tests/hesp/record-test.cjs
 !/tests/hesp/reserve-test.cjs
+!/tests/macos.cjs
 !/tests/public.cjs
 !/tests/records.py
 !/tests/settings.c
 !/tools/audit.py
 !/tools/build.cjs
+!/tools/build-mac.sh
 !/tools/findings.py
 !/tools/recover.py
 !/tools/recovery/Encode.java

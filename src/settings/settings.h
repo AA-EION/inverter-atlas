@@ -20,4 +20,5 @@ uint32_t settings_location(uint16_t key);
 uint32_t grid_parameter_location(uint16_t key);
 int settings_pop(Settings *s,uint16_t *id);
 uint16_t storage_index(uint16_t key);
+WriteResult profile_833(uint16_t prior, uint16_t requested, unsigned depth);
 #endif

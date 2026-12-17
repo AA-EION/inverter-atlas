@@ -8,22 +8,6 @@
 
 enum { PROFILE = 0xe403, RELATED = 0xe20f };
 
-/* 8.33.110, C28x word 0x9253E. This is the only 833 handler modeled here.
- * Unlike 832, a changed profile emits just one notification. */
-static WriteResult select_833(uint16_t prior, uint16_t requested, unsigned depth) {
-    WriteResult result = {0};
-    if (requested >= 27) {
-        result.status = 3;
-    } else if (depth > 10) {
-        result.status = 4;
-    } else if (prior != requested) {
-        result.changes = 1;
-        result.key[0] = PROFILE;
-        result.value[0] = requested;
-    }
-    return result;
-}
-
 static WriteResult select_832(uint16_t prior, uint16_t requested, unsigned depth, int related) {
     static Settings state;
     state.variant = 2;
@@ -57,7 +41,7 @@ int main(int argc, char **argv) {
         for (unsigned i=0; i<sizeof cases / sizeof cases[0]; ++i) {
             unsigned old=cases[i][0], value=cases[i][1], depth=cases[i][2];
             printf("%5u %9u %9u   %-16s %s\n",old,value,depth,
-                   describe(select_832(old,value,depth,0)),describe(select_833(old,value,depth)));
+                   describe(select_832(old,value,depth,0)),describe(profile_833(old,value,depth)));
         }
         return 0;
     }
@@ -73,7 +57,7 @@ int main(int argc, char **argv) {
                 for (unsigned related=0; related<=1; ++related) {
                     printf("%u,%u,%u,%u",old,(unsigned)value,depths[j],related);
                     emit(select_832(old,value,depths[j],related));
-                    emit(select_833(old,value,depths[j]));
+                    emit(profile_833(old,value,depths[j]));
                     putchar('\n');
                 }
             }

@@ -23,14 +23,14 @@ Label each observation as static analysis, interpreter execution, reconstructed 
 1. Start a report under `research/<family>/`. Identify the manufacturer, family, release identifiers and uncertain board revisions. Distinguish processor markings from filename clues.
 2. Record file roles, sizes, SHA-256 fingerprints and address units. Include endianness, entry points, data regions and relocation evidence as they become known.
 3. Keep family-specific discovery rules separate from the general recovery tools. Reject incomplete or mixed input sets. Preserve all unclassified bytes privately and state the coverage of the disassembly.
-4. Where behavior is understood, write an independent implementation and a small public regression test. Describe how an authorized researcher can compare it against local inputs.
+4. Where behavior is understood, write an independent implementation and a small public regression test. Describe how a researcher can compare it against local inputs.
 5. Add simulator support only when it helps answer a documented question. A browser interface is optional. Contributions to the research archive can stand on their own.
 
 ## Prepare a pull request
 
 * Keep vendor images, listings, graphics, raw traces and generated binaries outside the checkout. Submit original code and prose you can contribute under MIT.
 * Add reviewed public files by exact path to the allowlist in `.gitignore`. Confirm the staged changes match the proposed contribution.
-* Run `make test` and `make audit`. For changes to recovery or instruction behavior, run the relevant [private checks](docs/testing.md) when authorized inputs are available.
+* Run `make test` and `make audit`. For changes to recovery or instruction behavior, run the relevant [private checks](docs/testing.md) when the matching local files are available.
 * Report the profile, method, test results, remaining uncertainties and any checks you could not run. Keep sensitive details out of public discussion.
 
 [Recovery procedure](docs/recovery.md) · [Evidence standards](docs/architecture.md) · [Instructions for coding agents](AGENTS.md)
