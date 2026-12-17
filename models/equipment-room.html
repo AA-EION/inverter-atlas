@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuarto técnico – Modelo 3D de disposición de equipos</title>
+<style>
+  :root{--ink:#1d1d1b;--accent:#F5A800;--paper:#ffffff;--muted:#6b6b6b;}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-family:"Helvetica Neue",Arial,sans-serif}
+  #wrap{position:fixed;inset:0}
+  canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+  canvas:active{cursor:grabbing}
+  #ui{position:fixed;top:14px;left:14px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 28px)}
+  #ui button{font:600 12px/1 Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;border:1.5px solid var(--ink);background:#fff;color:var(--ink);padding:8px 10px;border-radius:2px;cursor:pointer}
+  #ui button.on{background:var(--ink);color:#fff}
+  #ui .sep{width:10px}
+  #hint{position:fixed;left:14px;bottom:12px;font:12px Arial,sans-serif;color:var(--muted)}
+  body.capture #ui,body.capture #hint{display:none}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c"></canvas></div>
+<div id="ui">
+  <button data-view="iso" class="on">Isométrico</button>
+  <button data-view="front">Pared equipos</button>
+  <button data-view="left">Pared tableros</button>
+  <button data-view="boards">Detalle tableros AC</button>
+  <button data-view="dc">Detalle tablero DC</button>
+  <button data-view="invside">Costado inversor</button>
+  <span class="sep"></span>
+  <button id="bLabels" class="on">Rótulos</button>
+  <button id="bBlue">Blueprint</button>
+  <button id="bPng">Exportar PNG</button>
+</div>
+<div id="hint">Arrastre para girar · rueda para acercar · doble clic para restablecer</div>
+<script>
+/* ============================================================
+   Modelo 3D (proyección ortográfica, render propio en canvas)
+   Unidades: centímetros.  Ejes: x = a lo largo de la pared de
+   equipos (derecha), y = altura, z = hacia el interior del cuarto.
+   Pared de equipos: plano z=0.  Pared de tableros: plano x=0.
+   ============================================================ */
+const Q = new URLSearchParams(location.search);
+const CAPTURE = Q.has('capture');
+if (CAPTURE) document.body.classList.add('capture');
+
+const ROOM = {W: 205, L: 175, H: 240};
+let BLUE = Q.get('blue') === '1';
+let SHOW_LABELS = Q.get('labels') !== '0';
+const HL = new Set((Q.get('hl') || '').split(',').filter(Boolean));
+const STEP = Q.get('step');           // texto del distintivo de paso (opcional)
+const STEPTXT = Q.get('steptxt') || '';
+
+/* ---------- utilidades vectoriales ---------- */
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const norm=a=>{const l=Math.hypot(...a);return [a[0]/l,a[1]/l,a[2]/l]};
+
+/* ---------- escena ---------- */
+const faces = [];   // {pts, n, fill, id, decals:[]}
+const lines = [];   // {pts:[a,b], w, id, kind}
+const objects = {}; // id -> {box, frame}
+const labels = [];  // {id, text, anchor, group}
+
+const SHADE = {front:'#ffffff', side:'#efefef', top:'#f7f7f7', bottom:'#e4e4e4'};
+
+function box(id, x0,y0,z0, x1,y1,z1, opt={}){
+  const P=(x,y,z)=>[x,y,z];
+  const defs=[
+    {n:[0,0,1], pts:[P(x0,y0,z1),P(x1,y0,z1),P(x1,y1,z1),P(x0,y1,z1)], k:'front'},
+    {n:[0,0,-1],pts:[P(x1,y0,z0),P(x0,y0,z0),P(x0,y1,z0),P(x1,y1,z0)], k:'side'},
+    {n:[1,0,0], pts:[P(x1,y0,z1),P(x1,y0,z0),P(x1,y1,z0),P(x1,y1,z1)], k:'side'},
+    {n:[-1,0,0],pts:[P(x0,y0,z0),P(x0,y0,z1),P(x0,y1,z1),P(x0,y1,z0)], k:'side'},
+    {n:[0,1,0], pts:[P(x0,y1,z1),P(x1,y1,z1),P(x1,y1,z0),P(x0,y1,z0)], k:'top'},
+    {n:[0,-1,0],pts:[P(x0,y0,z0),P(x1,y0,z0),P(x1,y0,z1),P(x0,y0,z1)], k:'bottom'},
+  ];
+  const out={};
+  for(const d of defs){
+    const f={pts:d.pts,n:d.n,fill:SHADE[d.k],id:opt.group||id,decals:[],kind:d.k};
+    faces.push(f); out[d.n.join(',')]=f;
+  }
+  objects[id]={box:[x0,y0,z0,x1,y1,z1],faces:out,group:opt.group||id};
+  return out;
+}
+/* marco local de la cara frontal: origen esquina inf-izq, U derecha, V arriba */
+function frontFrame(id, wall){
+  const [x0,y0,z0,x1,y1,z1]=objects[id].box;
+  if(wall==='left') return {o:[x1,y0,z1],U:[0,0,-1],V:[0,1,0],face:objects[id].faces['1,0,0'],w:z1-z0,h:y1-y0};
+  return {o:[x0,y0,z1],U:[1,0,0],V:[0,1,0],face:objects[id].faces['0,0,1'],w:x1-x0,h:y1-y0};
+}
+const at=(F,u,v,lift=0)=>{const n=cross(F.U,F.V);return add(add(add(F.o,mul(F.U,u)),mul(F.V,v)),mul(n,lift))};
+function dRect(F,u0,v0,u1,v1,opt={}){F.face.decals.push({pts:[at(F,u0,v0),at(F,u1,v0),at(F,u1,v1),at(F,u0,v1)],...opt});}
+function dCircle(F,cu,cv,r,opt={}){const p=[];for(let i=0;i<40;i++){const a=i/40*Math.PI*2;p.push(at(F,cu+r*Math.cos(a),cv+r*Math.sin(a)))}F.face.decals.push({pts:p,...opt});}
+function dLine(F,u0,v0,u1,v1,opt={}){F.face.decals.push({pts:[at(F,u0,v0),at(F,u1,v1)],open:true,...opt});}
+function dText(F,u,v,txt,opt={}){F.face.decals.push({text:txt,p:at(F,u,v),U:F.U,V:F.V,...opt});}
+function pipe(id,pts,w=2.2){for(let i=0;i<pts.length-1;i++)lines.push({pts:[pts[i],pts[i+1]],w,id,kind:'pipe'});}
+function cable(id,pts,w=1.2){for(let i=0;i<pts.length-1;i++)lines.push({pts:[pts[i],pts[i+1]],w,id,kind:'cable'});}
+
+/* breaker modular dibujado sobre una cara: polos = nº de módulos */
+function breaker(F,u,v,poles,id,{dps=false,on=true}={}){
+  const mw=1.8, h=8.5;
+  for(let i=0;i<poles;i++){
+    dRect(F,u+i*mw,v,u+(i+1)*mw,v+h,{id,fill:dps?'#f2f2f2':'#ffffff',w:0.9});
+    if(!dps){ dRect(F,u+i*mw+0.45,v+h*0.38,u+(i+1)*mw-0.45,v+h*0.62,{id,fill:'#1d1d1b',w:0.6,toggle:true}); }
+    else { dRect(F,u+i*mw+0.35,v+h*0.30,u+(i+1)*mw-0.35,v+h*0.48,{id,fill:'#d8d8d8',w:0.6}); }
+  }
+  return {u:u+poles*mw/2, v:v+h/2};
+}
+
+/* ---- Cuarto: muros, piso, cielo ---- */
+const room = {
+  back:[[0,0,0],[ROOM.W,0,0],[ROOM.W,ROOM.H,0],[0,ROOM.H,0]],
+  left:[[0,0,ROOM.L],[0,0,0],[0,ROOM.H,0],[0,ROOM.H,ROOM.L]],
+  floor:[[0,0,0],[0,0,ROOM.L],[ROOM.W,0,ROOM.L],[ROOM.W,0,0]],
+};
+
+/* ---- 1. Inversor híbrido SRNE HESP-HUS (400 x 760 x 249.5 mm, ref. modelo SketchUp) ---- */
+// carcasa blanca (155 mm) + disipador negro trasero (94.5 mm, 575 mm de alto desde arriba)
+box('inv', 55,104,9.45, 95,180,25);
+box('invhs', 55.6,122.5,0, 94.4,180,9.45, {group:'inv'});
+box('invch', 55.8,104,0, 94.2,119,9.45, {group:'inv'});
+{
+  const F=frontFrame('inv');
+  dLine(F,0,32.5,40,32.5,{w:1});                         // junta cubierta superior / bornera
+  dCircle(F,12,60.9,4.6,{fill:'#2a2a2a',w:1});           // logotipo
+  dCircle(F,19.4,52.2,7.3,{fill:'#2a2a2a',id:'screen',w:1.2}); // bisel con aro naranja
+  dRect(F,14.7,49.4,24.1,55,{fill:'#ffffff',id:'screen',w:0.8}); // pantalla 4,3"
+  for(let i=0;i<4;i++) dCircle(F,16.9+i*1.8,47.2,0.65,{fill:'#ffffff',id:'screen',w:0.6});
+  for(let i=0;i<3;i++) dCircle(F,25.3,53.6-i*1.1,0.25,{fill:'#ffffff',w:0.5});   // LED
+  for(const [u,v] of [[1.6,73.8],[38.4,72.2],[1.6,35.2],[38.4,35.2]]) dCircle(F,u,v,0.45,{fill:'#2a2a2a',w:0.4});
+  dRect(F,15,38,25,40.5,{fill:'#ffffff',w:0.7}); dText(F,20,39.25,'INVERSOR',{size:1.5});
+}
+// costado izquierdo: botón ON/OFF, PV SWITCH, datalogger WiFi
+box('invsw', 53.6,141.6,17.7, 55,144.2,20.3, {group:'invsw'});   // botón ON/OFF: 429 mm desde abajo, 60 mm desde el frente (delante de la manija)
+box('pvsw', 52.4,137.2,15.6, 55,140.8,17.4, {group:'pvsw'});   // PV SWITCH: 357 mm desde abajo, 85 mm desde el frente
+box('wifi', 50.8,124.5,10.2, 55,132.5,15.8, {group:'wifi'});
+box('wific', 52.6,121.5,12.2, 54.2,124.5,13.8, {group:'wifi'});
+// manijas (ambos costados) y cerraduras de la cubierta inferior (costado derecho)
+box('invh1',51.8,145.9,10,55,147.9,15,{group:'inv'}); box('invh2',51.8,158.3,10,55,160.3,15,{group:'inv'});
+box('invh3',51.8,147.9,11.0,53.2,158.3,12.4,{group:'inv'});
+box('invh4',95,145.9,10,98.2,147.9,15,{group:'inv'}); box('invh5',95,158.3,10,98.2,160.3,15,{group:'inv'});
+box('invh6',96.8,147.9,11.0,98.2,158.3,12.4,{group:'inv'});
+box('invl1',95,130.2,17,96.4,133.2,24.6,{group:'inv'}); box('invl2',95,108.5,17,96.4,111.5,24.6,{group:'inv'});
+
+/* ---- 2. Batería de litio ---- */
+box('bat', 57,6,0, 93,82,17);
+{
+  const F=frontFrame('bat');
+  dCircle(F,18,60,6.2,{fill:'#2a2a2a',w:1});
+  for(let i=0;i<4;i++) dRect(F,14.2+i*2,58.2,15.6+i*2,62.2,{fill:'#ffffff',w:0.5});
+  dText(F,18,10,'Lithium Battery Energy Storage',{size:1.7,rot:-0.05});
+  dRect(F,12,74,24,76.5,{fill:'#ffffff',w:0.7});
+  dText(F,18,75.25,'BATERÍA',{size:1.5});
+}
+box('batlatch', 93,38,9, 95.5,48,13,{group:'bat'});
+// interruptor de la batería (parte inferior)
+box('batsw', 54.6,56,5.5, 57,64,12, {group:'batsw'});   // interruptor de la batería: costado izquierdo, parte media-superior
+
+/* ---- 3. Tablero DC (fotovoltaico) ---- */
+box('tdc', 106,90,0, 140,116,10);
+{
+  const F=frontFrame('tdc');
+  dRect(F,0,22,34,26,{fill:'#ffffff',w:0.7}); dText(F,17,24,'TABLERO DC',{size:1.6});
+  dRect(F,3,4,31,19,{fill:'#f4f4f4',w:0.9});            // ventana
+  dLine(F,3,11.5,31,11.5,{w:0.5,dash:true});            // riel
+  breaker(F,10,7.2,2,'tdc1');                           // breaker FV
+  breaker(F,15,7.2,3,'tdcdps',{dps:true});              // DPS DC
+}
+
+/* ---- Tomacorriente ---- */
+box('outlet', 150,76,0, 161,89,5,{group:'outlet'});
+{ const F=frontFrame('outlet'); dRect(F,2.5,2.5,8.5,10.5,{fill:'#ffffff',w:0.7});
+  dRect(F,4.2,7,4.9,9,{fill:'#1d1d1b',w:0.3}); dRect(F,6.1,7,6.8,9,{fill:'#1d1d1b',w:0.3});
+  dRect(F,4.2,3.5,4.9,5.5,{fill:'#1d1d1b',w:0.3}); dRect(F,6.1,3.5,6.8,5.5,{fill:'#1d1d1b',w:0.3}); }
+
+/* ---- Caja de paso junto al inversor ---- */
+box('jb', 41,132,0, 51,147,6,{group:'jb'});
+
+/* ---- 4. Tablero AC del inversor (rótulo "TABLERO AC") ---- */
+box('tai', 0,127,18, 10,154,62);
+{
+  const F=frontFrame('tai','left');
+  dRect(F,0,23,44,27,{fill:'#ffffff',w:0.7}); dText(F,22,25,'TABLERO AC',{size:1.6});
+  dRect(F,2.5,3.5,41.5,20,{fill:'#f4f4f4',w:0.9});
+  dLine(F,2.5,11.5,41.5,11.5,{w:0.5,dash:true});
+  // grupo izquierdo RESPALDO: BRK 2P (entrada) + DPS 2P + BRK 2P (salida)
+  breaker(F,5,7.2,2,'tai2'); breaker(F,8.8,7.2,2,'tai2dps',{dps:true}); breaker(F,12.6,7.2,2,'tai2');
+  dRect(F,5,4.2,16.2,6.4,{fill:'#ffffff',w:0.5}); dText(F,10.6,5.3,'RESPALDO',{size:1.1});
+  // grupo derecho RED O.R.: BRK 2P + DPS 2P + BRK 2P
+  breaker(F,24.4,7.2,2,'tai1'); breaker(F,28.2,7.2,2,'tai1dps',{dps:true}); breaker(F,32,7.2,2,'tai1');
+  dRect(F,24.4,4.2,35.6,6.4,{fill:'#ffffff',w:0.5}); dText(F,30,5.3,'RED O.R.',{size:1.1});
+}
+
+/* ---- 5. Tablero AC general (pared de tableros, inferior) ---- */
+box('tg', 0,84,27, 10,111,68);
+{
+  const F=frontFrame('tg','left');
+  dRect(F,0,23,41,27,{fill:'#ffffff',w:0.7}); dText(F,20.5,25,'TABLERO GENERAL',{size:1.5});
+  dRect(F,3,3.5,38,20,{fill:'#f4f4f4',w:0.9});
+  dLine(F,3,11.5,38,11.5,{w:0.5,dash:true});
+  breaker(F,8,7.2,2,'tg1'); breaker(F,17.5,7.2,2,'tg2'); breaker(F,27,7.2,2,'tg3');
+}
+
+/* ---- Canalizaciones (EMT) ---- */
+pipe('p',[[4,154,40],[4,ROOM.H,40]]);                  // bajante desde cubierta (FV / acometida)
+pipe('p',[[4,111,44],[4,127,44]]);                     // entre tableros AC
+pipe('p',[[4,140,20],[4,140,3],[41,140,3]]);           // tablero AC inversor → caja de paso
+pipe('p',[[51,140,3],[55,140,3]]);
+pipe('p',[[4,100,27],[4,100,3],[106,100,3]]);          // tablero general → pared de equipos
+pipe('p',[[140,104,3],[150,104,3]]);
+pipe('p',[[161,82,3],[ROOM.W,82,3]]);
+pipe('p',[[123,116,3],[123,128,3],[ROOM.W,128,3]]);    // tablero DC → cubierta
+cable('c',[[61,104,14],[61,95,12],[61,82,8]]);         // cable de batería
+cable('c',[[72,104,16],[72,99,16],[106,99,8]]);        // FV hacia tablero DC (cable verde de tierra simplificado)
+
+/* ---- Rótulos (callouts) ---- */
+const L = (id,text,anchor,group='main')=>labels.push({id,text,anchor,group});
+L('inv',     '1  Inversor híbrido',                      [75,122,25]);
+L('screen',  '2  Pantalla y botones de control',          [75,160,25.5]);
+L('invsw',   '3  Botón ON/OFF y PV SWITCH (costado izq.)',[55.2,144,24.8]);
+L('bat',     '4  Batería de litio',                       [75,55,17]);
+L('batsw',   '5  Interruptor de la batería (costado izq.)',[57,60,12]);
+L('tdc',     '6  Tablero DC – paneles solares',           [140,108,10]);
+L('tai',     '7  Tablero AC del inversor (red / respaldo)',[10,150,40]);
+L('tg',      '8  Tablero AC general (acometida)',         [10,95,47]);
+L('wifi',    '9  Datalogger WiFi (costado izq.)',         [55,126,16]);
+L('invsw',   'Botón ON/OFF',                              [53.6,142.9,19],'side');
+L('pvsw',    'PV SWITCH (seccionador FV del inversor)',   [52.4,139,16.5],'side');
+L('inv',     'Inversor híbrido',                          [55,170,20],'side');
+L('screen',  'Pantalla y botones',                        [70,160,25.5],'side');
+L('wifi',    'Datalogger WiFi',                           [50.8,128.5,13],'side');
+L('bat',     'Batería de litio',                          [57,50,10],'side');
+L('batsw',   'Interruptor de la batería (costado izquierdo)',[54.6,60,8.7],'side');
+// detalle de breakers
+L('tai1',    'TI-1  RED O.R. – entrada de red (GRID)',    at(frontFrame('tai','left'),26.2,15.7,0.2),'ac');
+L('tai2',    'TI-2  RESPALDO – salida a cargas (LOAD)',   at(frontFrame('tai','left'),6.8,15.7,0.2),'ac');
+L('tai1dps', 'DPS  Protección sobretensión red',          at(frontFrame('tai','left'),30,7.2,0.2),'ac');
+L('tai2dps', 'DPS  Protección sobretensión respaldo',     at(frontFrame('tai','left'),10.6,7.2,0.2),'ac');
+L('tg1',     'TG-1  Totalizador – acometida de la red',   at(frontFrame('tg','left'),9.8,15.7,0.2),'ac');
+L('tg2',     'TG-2  Circuito calentador (sin respaldo)',  at(frontFrame('tg','left'),19.3,5.5,0.2),'ac');
+L('tg3',     'TG-3  Alimentación tablero AC inversor',    at(frontFrame('tg','left'),28.8,5.5,0.2),'ac');
+L('tdc1',    'TDC-1  Breaker paneles solares (FV)',       at(frontFrame('tdc'),11.8,15.7,0.2),'dc');
+L('tdcdps',  'DPS DC  Protección sobretensión FV',        at(frontFrame('tdc'),17.7,7.2,0.2),'dc');
+
+/* ---------- cámara ---------- */
+const VIEWS = {
+  iso:   {yaw:34, pitch:16, t:[85,118,35],  zoom:1.00, groups:['main']},
+  front: {yaw:0,  pitch:0,  t:[100,112,0],  zoom:1.05, groups:['main']},
+  left:  {yaw:90, pitch:0,  t:[0,125,60],   zoom:1.35, groups:['main'], only:['tai','tg','p']},
+  boards:{yaw:90, pitch:0,  t:[0,119,44],   zoom:3.3,  groups:['ac'], only:['tai','tg']},
+  dc:    {yaw:0,  pitch:0,  t:[123,103,0],  zoom:4.6,  groups:['dc'], only:['tdc','p']},
+  invside:{yaw:-48,pitch:12, t:[74,92,12], zoom:1.32, groups:['side'], only:['inv','invsw','pvsw','bat','batsw','wifi','c']},
+};
+let cam = {...VIEWS[Q.get('view')||'iso']};
+if(Q.get('zm')) cam.zoom*=+Q.get('zm');
+if(Q.get('t')) cam.t=Q.get('t').split(',').map(Number);
+let viewName = Q.get('view')||'iso';
+
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let DPR = Math.max(1, window.devicePixelRatio||1), CW=0, CH=0;
+function resize(){
+  const w = +Q.get('w')||innerWidth, h = +Q.get('h')||innerHeight;
+  if(Q.get('w')){cv.style.width=w+'px';cv.style.height=h+'px';}
+  CW=w; CH=h; DPR = +Q.get('dpr') || DPR;
+  cv.width=Math.round(w*DPR); cv.height=Math.round(h*DPR);
+  draw();
+}
+
+function basis(){
+  const y=cam.yaw*Math.PI/180, p=cam.pitch*Math.PI/180;
+  const c=[Math.sin(y)*Math.cos(p), Math.sin(p), Math.cos(y)*Math.cos(p)];
+  const r=norm(cross([0,1,0],c)); const u=cross(c,r);
+  const s=Math.min(CW,CH)/ (ROOM.H*1.05) * cam.zoom;
+  return {c,r,u,s};
+}
+const OX=+(Q.get('ox')||0);
+function proj(B,p){const d=sub(p,cam.t);return [CW/2+OX*CW+dot(d,B.r)*B.s, CH/2-dot(d,B.u)*B.s, dot(d,B.c)];}
+
+const COL = ()=> BLUE ? {bg:'#0f3b66',ink:'#eaf2ff',thin:'rgba(234,242,255,.35)',fill:'#0f3b66',side:'#123f6c',top:'#164673',bottom:'#0c3459',wall:'#11406e',floor:'#0d375f',hl:'#FFC93C',hlfill:'rgba(255,201,60,.55)',dark:'#eaf2ff',dim:'rgba(234,242,255,.45)'}
+                          : {bg:'#ffffff',ink:'#1d1d1b',thin:'rgba(29,29,27,.28)',fill:'#ffffff',side:'#efefef',top:'#f7f7f7',bottom:'#e3e3e3',wall:'#fafafa',floor:'#f5f5f5',hl:'#E58A00',hlfill:'rgba(245,168,0,.55)',dark:'#2a2a2a',dim:'rgba(29,29,27,.38)'};
+
+function poly(pts,fill,stroke,w,dash){
+  ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath();
+  if(fill){ctx.fillStyle=fill;ctx.fill();}
+  if(stroke){ctx.setLineDash(dash?[4,3]:[]);ctx.strokeStyle=stroke;ctx.lineWidth=w;ctx.lineJoin='round';ctx.stroke();ctx.setLineDash([]);}
+}
+
+function isHL(id){return HL.has(id);}
+function draw(){
+  const K=COL(), B=basis();
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle=K.bg; ctx.fillRect(0,0,CW,CH);
+  const lw = Math.max(0.8, Math.min(2.2, B.s*0.55));
+  const dimmed = HL.size>0;
+
+  // muros y piso
+  const wallPoly=(pts,fill)=>poly(pts.map(p=>proj(B,p)),fill,K.ink,lw*0.9);
+  if(dot([0,1,0],B.c)>0.01) wallPoly(room.floor,K.floor);
+  if(dot([0,0,1],B.c)>0.01) wallPoly(room.back,K.wall);
+  if(dot([1,0,0],B.c)>0.01) wallPoly(room.left,K.wall);
+  // baldosas del piso
+  if(dot([0,1,0],B.c)>0.01){
+    ctx.strokeStyle=K.thin; ctx.lineWidth=0.7;
+    for(let x=30;x<ROOM.W;x+=30){const a=proj(B,[x,0,0]),b=proj(B,[x,0,ROOM.L]);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}
+    for(let z=30;z<ROOM.L;z+=30){const a=proj(B,[0,0,z]),b=proj(B,[ROOM.W,0,z]);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}
+  }
+  // guardaescoba y cornisa
+  ctx.strokeStyle=K.thin; ctx.lineWidth=0.9;
+  const ln=(a,b)=>{const A=proj(B,a),Bp=proj(B,b);ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(Bp[0],Bp[1]);ctx.stroke();};
+  ln([0,8,0],[ROOM.W,8,0]); ln([0,8,0],[0,8,ROOM.L]);
+  ln([0,ROOM.H-8,0],[ROOM.W,ROOM.H-8,0]); ln([0,ROOM.H-8,0],[0,ROOM.H-8,ROOM.L]);
+
+  // lista de pintado
+  const items=[];
+  const ONLY = VIEWS[viewName]?.only ? new Set(VIEWS[viewName].only) : null;
+  for(const f of faces){
+    if(dot(f.n,B.c)<=1e-6) continue;
+    if(ONLY && !ONLY.has(f.id)) continue;
+    const P=f.pts.map(p=>proj(B,p)); const d=P.reduce((s,p)=>s+p[2],0)/P.length;
+    items.push({t:'f',f,P,d});
+  }
+  for(const l of lines){if(ONLY && !ONLY.has(l.id)) continue; const P=l.pts.map(p=>proj(B,p));items.push({t:'l',l,P,d:(P[0][2]+P[1][2])/2-0.5});}
+  items.sort((a,b)=>a.d-b.d);
+
+  for(const it of items){
+    if(it.t==='l'){
+      const w=it.l.w*B.s, [a,b]=it.P;
+      ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]);
+      if(it.l.kind==='pipe'){ctx.strokeStyle=dimmed?K.dim:K.ink;ctx.lineWidth=w+lw*1.4;ctx.stroke();ctx.strokeStyle=K.bg;ctx.lineWidth=Math.max(0.5,w-lw*0.2);ctx.stroke();}
+      else {ctx.strokeStyle=dimmed?K.dim:K.ink;ctx.lineWidth=Math.max(1,w);ctx.stroke();}
+      continue;
+    }
+    const f=it.f, hot=isHL(f.id);
+    const fill = hot ? K.hlfill : (f.kind==='front'?K.fill:f.kind==='top'?K.top:f.kind==='bottom'?K.bottom:K.side);
+    if(hot) poly(it.P,K.bg,null);
+    poly(it.P,fill,hot?K.hl:(dimmed?K.dim:K.ink),hot?lw*2:lw);
+    for(const dc of f.decals){
+      const dhot = hot || isHL(dc.id);
+      if(dc.text){
+        const p=proj(B,dc.p); const sz=dc.size*B.s;
+        if(sz<5) continue;
+        const pu=proj(B,add(dc.p,dc.U)), pv=proj(B,add(dc.p,dc.V));
+        ctx.save(); ctx.transform((pu[0]-p[0])/10,(pu[1]-p[1])/10,-(pv[0]-p[0])/10,-(pv[1]-p[1])/10,p[0],p[1]);
+        ctx.font=`700 ${dc.size*10}px Arial`; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillStyle=dimmed&&!dhot?K.dim:K.ink; ctx.fillText(dc.text,0,0); ctx.restore();
+        continue;
+      }
+      const P=dc.pts.map(p=>proj(B,p));
+      let fl=dc.fill; if(fl==='#2a2a2a') fl=K.dark; if(fl==='#1d1d1b') fl=K.ink; if(fl==='#ffffff'||fl==='#f4f4f4'||fl==='#f2f2f2'||fl==='#d8d8d8') fl = BLUE?K.fill:fl;
+      if(dhot && !dc.toggle) fl=K.hlfill;
+      if(dhot && dc.toggle) fl=K.hl;
+      const st = dhot?K.hl:(dimmed?K.dim:K.ink);
+      if(dc.open){ctx.setLineDash(dc.dash?[3,3]:[]);ctx.beginPath();ctx.moveTo(P[0][0],P[0][1]);ctx.lineTo(P[1][0],P[1][1]);ctx.strokeStyle=st;ctx.lineWidth=(dc.w||1)*lw*0.7;ctx.stroke();ctx.setLineDash([]);}
+      else poly(P,fl,st,(dc.w||1)*lw*0.7*(dhot?1.6:1));
+    }
+  }
+
+  if(SHOW_LABELS) drawLabels(B,K,lw);
+  if(STEP) drawStep(K);
+  if(!CAPTURE || Q.get('tb')==='1') drawTitle(K);
+}
+
+function drawLabels(B,K,lw){
+  const groups = VIEWS[viewName]?.groups || ['main'];
+  let L = labels.filter(l=>groups.includes(l.group));
+  if(HL.size && Q.get('onlyhl')==='1') L = L.filter(l=>HL.has(l.id));
+  const fs = +Q.get('fs') || Math.max(11, Math.min(17, CW/70));
+  ctx.font=`600 ${fs}px Arial`;
+  const pts=L.map(l=>{const p=proj(B,l.anchor);return {...l,x:p[0],y:p[1]}});
+  const margin=fs*1.2, lineH=fs*2.1;
+  const leftCol=[], rightCol=[];
+  // reparto por lado (pared de tableros a la izquierda)
+  const cx = CW/2 + (viewName==='iso'? -CW*0.06 : 0);
+  const FS=Q.get('side');
+  for(const p of pts) (FS==='L'?leftCol:FS==='R'?rightCol:(p.x<cx?leftCol:rightCol)).push(p);
+  const place=(col,side)=>{
+    col.sort((a,b)=>a.y-b.y);
+    let prev=-1e9; const top=fs*3.2, bot=CH-fs*2;
+    for(const p of col){p.ly=Math.max(p.y,prev+lineH,top);prev=p.ly;}
+    // si se sale por abajo, empujar hacia arriba
+    let over=prev-bot; if(over>0){for(let i=col.length-1;i>=0;i--){col[i].ly-=over; if(i>0&&col[i].ly-col[i-1].ly>=lineH) break; over=Math.max(0,col[i-1]?.ly+lineH-col[i].ly);}}
+    for(const p of col){
+      const tw=ctx.measureText(p.text).width;
+      const lx = side==='L'? margin : CW-margin-tw;
+      const ex = side==='L'? lx+tw+8 : lx-8;
+      const hot=HL.has(p.id);
+      ctx.strokeStyle=hot?K.hl:K.ink; ctx.lineWidth=hot?2:1;
+      ctx.beginPath(); ctx.moveTo(ex,p.ly); const knee = side==='L'? Math.min(p.x-12, ex+28):Math.max(p.x+12,ex-28);
+      ctx.lineTo(knee,p.ly); ctx.lineTo(p.x,p.y); ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x,p.y,3,0,Math.PI*2); ctx.fillStyle=hot?K.hl:K.ink; ctx.fill();
+      ctx.fillStyle=K.bg; ctx.fillRect(lx-4,p.ly-fs*0.75,tw+8,fs*1.5);
+      if(hot){ctx.fillStyle=K.hlfill;ctx.fillRect(lx-4,p.ly-fs*0.75,tw+8,fs*1.5);}
+      ctx.fillStyle=K.ink; ctx.textBaseline='middle'; ctx.textAlign='left'; ctx.fillText(p.text,lx,p.ly);
+    }
+  };
+  place(leftCol,'L'); place(rightCol,'R');
+}
+function drawStep(K){
+  const fs=Math.max(14,CW/48); ctx.font=`800 ${fs}px Arial`;
+  const txt = 'PASO '+STEP + (STEPTXT?'  ·  '+STEPTXT:'');
+  const w=ctx.measureText(txt).width+fs*1.4;
+  ctx.fillStyle=K.hl; ctx.fillRect(CW-w-fs*0.8,fs*0.6,w,fs*1.8);
+  ctx.fillStyle='#fff'; ctx.textBaseline='middle'; ctx.textAlign='center'; ctx.fillText(txt,CW-w/2-fs*0.8,fs*1.5);
+}
+function drawTitle(K){
+  const fs=12, w=300, h=58, x=CW-w-14, y=CH-h-14;
+  ctx.strokeStyle=K.ink; ctx.lineWidth=1.2; ctx.fillStyle=K.bg; ctx.fillRect(x,y,w,h); ctx.strokeRect(x,y,w,h);
+  ctx.beginPath(); ctx.moveTo(x,y+24); ctx.lineTo(x+w,y+24); ctx.moveTo(x+200,y+24); ctx.lineTo(x+200,y+h); ctx.stroke();
+  ctx.fillStyle=K.ink; ctx.textAlign='left'; ctx.textBaseline='middle';
+  ctx.font=`700 ${fs+1}px Arial`; ctx.fillText('CUARTO TÉCNICO · DISPOSICIÓN DE EQUIPOS',x+8,y+12);
+  ctx.font=`${fs-1}px Arial`; ctx.fillText('Sistema solar híbrido 120/240 V',x+8,y+35); ctx.fillText('Vista: '+viewName.toUpperCase(),x+8,y+49);
+  ctx.fillText('Esc.: indicativa',x+208,y+35); ctx.fillText('Unid.: cm',x+208,y+49);
+}
+
+/* ---------- interacción ---------- */
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw:cam.yaw,pitch:cam.pitch};cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{if(!drag)return;cam.yaw=Math.max(-5,Math.min(95,drag.yaw-(e.clientX-drag.x)*0.35));cam.pitch=Math.max(-10,Math.min(70,drag.pitch+(e.clientY-drag.y)*0.3));draw();});
+cv.addEventListener('pointerup',()=>drag=null);
+cv.addEventListener('wheel',e=>{e.preventDefault();cam.zoom*=Math.exp(-e.deltaY*0.0012);cam.zoom=Math.max(.4,Math.min(10,cam.zoom));draw();},{passive:false});
+cv.addEventListener('dblclick',()=>{cam={...VIEWS[viewName]};draw();});
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{viewName=b.dataset.view;cam={...VIEWS[viewName]};document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('on',x===b));draw();});
+document.getElementById('bLabels').onclick=e=>{SHOW_LABELS=!SHOW_LABELS;e.target.classList.toggle('on',SHOW_LABELS);draw();};
+document.getElementById('bBlue').onclick=e=>{BLUE=!BLUE;e.target.classList.toggle('on',BLUE);draw();};
+document.getElementById('bPng').onclick=()=>{try{const a=document.createElement('a');a.download='cuarto_tecnico_'+viewName+'.png';a.href=cv.toDataURL('image/png');a.click();}catch(err){}};
+addEventListener('resize',resize);
+resize();
+</script>
+</body>
+</html>

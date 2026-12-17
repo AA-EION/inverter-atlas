@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inverter Atlas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf1f4;color:#1b2b38;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:white;border-bottom:1px solid #d6dfe5}
+main,.bar{width:min(1410px,95%);margin:auto}
+.bar,.row,button,.btn,.group,.tabs,.status{display:flex;align-items:center;gap:10px}
+.bar{height:78px;gap:14px}.push{margin-left:auto}
+h1,h2,p{margin:0}h1{font-size:21px;letter-spacing:-.7px}h2{font-size:17px;letter-spacing:-.4px}
+small,.sub{color:#647786;font-size:12px}small{display:block;margin-top:4px}
+button,.btn,select,input{font:inherit;color:inherit}
+button,.btn,select{padding:9px 13px;background:white;border:1px solid #cbd5dc;font-weight:550;font-size:13px;border-radius:8px;cursor:pointer;justify-content:center}
+button:hover,.btn:hover{background:#f3f7f8;border-color:#91a4ae}
+button:disabled,input:disabled{opacity:.55;cursor:default}
+.primary{background:#086d69;border-color:#086d69;color:white}.primary:hover{background:#075d5a}
+.status{font-size:13px;font-weight:600;color:#08776c}
+.status:before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor}
+#layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,30%);gap:20px;margin:22px 0 16px}
+.card{background:white;border:1px solid #d7dfe4;border-radius:15px;box-shadow:0 2px 3px #223d4a06;overflow:hidden}
+#bench{background:#192530;color:#f7f9fa;padding:0 18px;border:1px solid #101b26;border-radius:16px}
+#bench .row{height:55px}label{cursor:pointer}#bench label{font-size:13px;color:#d3dfe7}
+input[type=checkbox]{accent-color:#0c9382;vertical-align:middle}
+canvas{display:block;width:100%;background:#0d1119;cursor:pointer;border-radius:6px;touch-action:none;outline:1px solid #38434c}
+#meters{margin:14px 0 0}
+#meters table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
+#meters td,#meters th{text-align:right;padding:7px 4px;border-bottom:1px solid #e1e8ed}
+#meters th:first-child,#meters td:first-child{text-align:left}
+#meters th{color:#476070;font-weight:550}
+#meters #balance{margin-top:10px;font-weight:600;color:#076a60}
+#views,#camera{display:flex;align-items:center;gap:5px}
+#views button,#camera button{background:#253746;border:1px solid #45596a;color:#d3e0e8;padding:7px 11px;font-size:12px}
+#views [aria-pressed=true]{background:#d3faf2;color:#134643;border-color:#d3faf2}
+#camera{padding-top:12px;gap:9px;flex-wrap:wrap;font-size:12px;color:#b8cbd6}
+#camera input{flex:1;min-width:88px;max-width:180px;margin:0 8px}
+#camera span{margin-left:auto}
+#hardware{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0 2px;color:#c9d7e0;font-size:12px}
+#hardware button{padding:6px 10px;font-size:12px;background:#273847;color:#ebf4fa;border-color:#45596a}
+#hardware button[data-down=true],#hardware button:active{background:#086d69}
+#hardware .lamps{margin-left:auto;display:flex;gap:12px}
+.lamps span:before{display:inline-block;content:'';width:9px;height:9px;border-radius:50%;background:#50616f;margin-right:5px}
+.lamps [data-on=true]:before{background:var(--lamp);box-shadow:0 0 8px var(--lamp)}
+#camera button:hover,#hardware button:hover{border-color:#93c8cd}
+#camera button[aria-pressed=true]{color:#90f5db}
+#cabinet{cursor:grab}
+@media(max-width:700px){#bench .row{height:auto;padding:10px 0}#bench #count{display:none}}
+#discover{margin:0 0 14px}
+#discover .inner{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px}
+#discover .inner>section+section{border-left:1px solid #d7e3e6;padding-left:24px}
+#discover select{max-width:100%;width:100%;font-size:14px}
+#discover p{margin:8px 0}
+#discover #directions{font-weight:600;color:#146864}
+#discover output{display:block;line-height:1.5;margin-top:7px;color:#476070}
+#discover h3{margin:0 0 6px;font-size:14px}
+#testShortcut{background:#213e42;color:#a5f6e6;border-color:#3e746f;padding:6px 10px;font-size:12px}
+#testShortcut:enabled:hover{background:#13565a}
+#pageTools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+#pageTools button{padding:7px 12px;background:#283d4c;border-color:#42606e;color:#ebf5f8}
+#pageTools button:enabled:hover{border-color:#7ce3ce}
+#pageTools #openRecords{background:#086d69}
+#pageCaption{font-weight:600;color:#a0f0df;margin-right:auto}
+#conversionGuide summary{padding:8px 0;color:#086d69;font-size:13px}#packedGrid{overflow:auto;line-height:1.65}
+#testInfo{font-size:13px;color:#ffe5a8;line-height:1.5;padding:10px 0 0}
+@media(max-width:740px){#discover .inner{grid-template-columns:1fr;gap:15px}#discover .inner>section+section{border:0;padding:0}}
+#glass{position:relative}#cover{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#101a24;border-radius:6px;padding:30px}
+#cover h2{font-size:26px}#cover p{color:#adbfcb;margin:13px auto 20px;max-width:380px;line-height:1.6}
+#cover .btn{width:max-content;margin:auto;padding:12px 18px}
+#page{color:#91e1d5;font:12px monospace;padding-left:7px}
+#bench .foot{height:48px;font-size:12px;color:#b8cbd6}
+.mono,#count,#last,output{font:12px ui-monospace,Menlo,monospace}
+#hint{font-size:13px;line-height:1.55;padding:14px 5px 0;color:#526674}
+#side{padding:20px 19px;display:flex;flex-direction:column}
+.tabs{background:#eef2f5;border-radius:9px;padding:4px;gap:1px;margin:18px 0 5px}
+.tabs button{background:none;border:0;flex:1;color:#516573;padding:8px 2px}
+.tabs .chosen{color:#076a60;background:white;box-shadow:0 1px 3px #1b3d5222;border-radius:6px}
+.field{padding:9px 0 7px}.field .row{justify-content:space-between;gap:4px}
+.field label{font-weight:550;font-size:13px}
+.field input[type=number]{background:#f6f8fa;border:1px solid #dfe5e9;border-radius:6px;text-align:right;font-weight:600;font-size:14px;width:86px;padding:5px 3px;font-variant-numeric:tabular-nums}
+.unit{font-size:12px;width:21px;color:#61737f}
+input[type=range]{display:block;margin:8px 0 2px;width:100%;cursor:pointer;accent-color:#0d8277;height:13px}
+#side .sub{line-height:1.45;margin:12px 0 0}
+select{max-width:150px;padding:7px;font-size:12px}
+#connection{font-size:13px;margin-top:auto;border-top:1px solid #e1e7eb;padding-top:14px}
+#connection label{font-weight:550}
+details{margin-bottom:14px}summary{padding:17px 20px;cursor:pointer;font-weight:600}
+summary span{font-weight:400;margin-left:16px;color:#5c7480;font-size:12px}
+.inner{padding:0 20px 18px}.inner p{font-size:13px;line-height:1.65;color:#526674}
+#connections .scroll{max-height:306px;overflow:auto;margin-top:12px}
+#connections table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+#connections td,#connections th{text-align:left;padding:8px;border-bottom:1px solid #e1e8ed}
+#connections th{position:sticky;top:0;background:#eff4f7}
+#connections tr[data-gap=true] td:nth-child(3){color:#8a4a05}
+#connections input{padding:8px;border-radius:6px;border:1px solid #ccd5db;max-width:180px}
+#connections select{max-width:200px}
+#environment .tabs{flex-wrap:wrap}
+#trace{height:200px;overflow:auto;margin:12px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;background:#f4f7f9;padding:12px;color:#234256;border-radius:8px}
+#raw input,dialog input{width:100px;border:1px solid #ccd5db;border-radius:6px;padding:8px}
+dialog{border:0;border-radius:14px;padding:22px}dialog::backdrop{background:#12212db0}
+[hidden]{display:none!important}.row{flex-wrap:wrap}
+@media(max-width:970px){#layout{grid-template-columns:1fr}#fields{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}.bar{height:auto;padding:14px 0;flex-wrap:wrap}#bench{padding:0 12px}}
+@media(max-width:600px){#fields{display:block}.status{order:4}.bar{gap:8px}#bench .row{height:auto;padding:12px 0}#count{display:none}#bench h2{font-size:14px}#cover h2{font-size:17px}#cover p{margin:6px auto;font-size:12px}.logo{display:none}summary span{display:block;margin:4px 0}h1{font-size:18px}}
+
+#extra{margin:6px 0 12px;padding:8px;font-size:12px;width:100%;color:#06665f}
+.field label::after{display:inline-block;content:"";margin-left:7px;border-radius:50%;width:7px;height:7px;background:#b4c2cc;vertical-align:middle}
+.field[data-live="sent"] label::after{background:#008777}
+.field[data-live="waiting"] label::after{background:#d2871e}
+#alarm{margin:12px 0 0;display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:13px}
+#alarm select{max-width:100%;font-weight:500}
+#alarm output{color:#176457}
+#ports .inner{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+#ports h3{font-size:14px;margin:0 0 10px}
+#ports table{width:100%;border-collapse:collapse;margin:8px 0 14px;font-size:13px;font-variant-numeric:tabular-nums}
+#ports th,#ports td{text-align:left;padding:8px 4px;border-bottom:1px solid #e5ecf0}
+#ports th{font-size:12px;color:#5a6e7e;font-weight:500}
+#ports td[data-on="true"]{color:#077369}
+#ports button,#ports select{font-size:12px;padding:7px 10px}
+#ports output{font-size:12px;display:block;color:#476070;min-height:19px;margin:6px 0}
+#bytes{width:130px;border:1px solid #cbd5dc;border-radius:6px;padding:7px;font:12px monospace}
+#ports .limit{grid-column:1/-1;border-top:1px solid #dce5eb;padding-top:14px}
+@media(max-width:850px){#ports .inner{grid-template-columns:1fr;gap:14px}#ports table{font-size:12px}}
+
+#environment .field label::after{display:none}
+#environment .field{padding:6px 0}
+#environment .field input[type=number]{width:92px}
+#environment .row{gap:6px}
+#environment select{max-width:100%;font-size:13px}
+#environment label{font-size:13px;font-weight:550}
+#environment .toggle{justify-content:space-between;min-height:34px;margin-top:5px}
+#environment .toggle select{max-width:65%}
+#environment .toolbar{border-top:1px solid #e3e9ec;padding:11px 0 13px;margin-top:8px}
+#environment button{padding:7px 10px}
+#environment .toolbar button{flex:1}
+#environment .tabs{margin-top:10px}
+#environment .tabs button{padding:8px 3px;font-size:12px}
+#selector{margin:14px 0 8px}#selector button{padding:9px 2px}
+#activeGrid{padding:12px 13px;background:#edf8f5;border-radius:9px;margin-top:8px;font-size:13px}
+#activeGrid[data-trip="true"]{background:#fff1d9;color:#82410b}
+#activeGrid .sub{color:inherit;display:block;margin-top:6px}
+#plantActions{margin-top:12px}
+#plantActions button{font-size:12px;flex:1}
+#plantValues{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+#plantValues div{background:#fff;padding:11px;border-radius:10px;border:1px solid #dbe2e7}
+#plantValues b{display:block;font-size:17px;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+#plantValues small{margin:0 0 4px}
+#plantLine{font-size:13px;line-height:1.6;font-weight:550}
+#plantLog table{border-collapse:collapse;font-size:13px;width:100%;margin-bottom:15px;font-variant-numeric:tabular-nums}
+#plantLog th,#plantLog td{padding:6px 10px;text-align:left;border-bottom:1px solid #e4e9ec}
+#plantLog th{color:#53707c;font-weight:550}
+#plantLog .inner{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+#events{max-height:205px;overflow:auto;white-space:pre-wrap;margin:8px 0;line-height:1.7}
+#plantLog tr.active{color:#a64b02;background:#fff1d9}
+#reserveGuide table{width:100%;border-collapse:collapse;margin:10px 0 15px;font-size:13px;line-height:1.55}
+#reserveGuide th,#reserveGuide td{padding:9px;text-align:left;border-bottom:1px solid #e2e9ec;vertical-align:top}
+#reserveGuide .row{margin:12px 0}
+#reserveGuide p+p{margin-top:8px}
+#plantLog h3{font-size:14px;margin:0 0 10px}
+#plantLog .group{margin:7px 0}
+#modeled{color:#0b6c65;font-size:12px}
+#rawHelp{margin-bottom:10px}
+#envFields{min-height:190px}
+#envTabs{display:grid;grid-template-columns:repeat(3,1fr)}
+#envTabs button{padding:6px 2px}
+#contacts{margin:8px 0 16px}
+#contacts div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #e1e7eb;font-size:13px}
+#contacts output{color:#075e58}
+#events{font-size:11px}
+#editStage{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:8px 0}
+#editStage input{display:block;max-width:92px;margin-top:4px;font-size:13px;padding:7px;border:1px solid #cbd5dc;border-radius:7px}
+#editStage label{font-size:12px;color:#526674}
+#editStage select{display:block;margin-top:4px}
+#editResult{display:block;min-height:20px;font-family:inherit;color:#05665f}
+#plantLog .inner section{min-width:0}
+#events{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(min-width:971px){#layout>section:first-child{position:sticky;top:10px;align-self:start}}
+
+@media(max-width:910px){#plantLog .inner{grid-template-columns:1fr}}
+@media(max-width:560px){#plantValues{grid-template-columns:1fr 1fr}#plantLog th,#plantLog td{padding:5px 2px;font-size:11px}}
+#decisions .row{gap:10px;align-items:end}
+#decisions label{font-weight:550;font-size:12px;color:#546674}
+#decisions input,#decisions select{display:block;padding:8px;border:1px solid #cbd5dc;border-radius:7px;margin-top:5px;font-weight:400;font-size:14px;max-width:100%}
+#decisions input{width:100px}
+#decisions p{margin:9px 0}
+#decisions output{display:block;background:#edf8f5;padding:12px 14px;border-radius:9px;line-height:1.6;font-size:13px}
+#decisions output[data-rejected="true"]{background:#fff0de;color:#804107}
+#recentWrites{max-height:150px;overflow:auto;line-height:1.7;white-space:pre-wrap}
+#faultLog .row{gap:12px;margin:4px 0 12px}
+#faultLog table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+#faultLog th,#faultLog td{text-align:left;padding:8px 10px;border-bottom:1px solid #e4e9ec}
+#faultLog th{font-size:12px;color:#596f7b;background:#f6f9fa;position:sticky;top:0}
+#faultLog td:first-child{font-weight:600}
+#faultLog .historyTable{max-height:240px;overflow:auto;margin:10px 0}
+#faultLog p{margin:6px 0}#faultCounter{color:#086d69;font-weight:600}
+#clearConfirm p{margin:12px 0 20px;max-width:340px;line-height:1.6}
+#rating{max-width:180px;color:#075f5a;background:#edf9f7;border-color:#b6d9d4;padding:9px;font-weight:600}
+@media(max-width:900px){.bar{height:auto;padding:12px 0;flex-wrap:wrap}}
+#processors .chips{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+#processors .chips div{padding:14px;background:#f0f5f7;border-radius:10px}
+#processors .chips output{display:block;margin-top:6px;color:#8b4d06}
+#processors h3{font-size:15px;margin:14px 0 6px}
+#processors table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+#processors td,#processors th{text-align:right;padding:7px;border-bottom:1px solid #e3e9ed;font-size:13px}
+#processors td:first-child,#processors th:first-child{text-align:left}
+#processors input[type=range]{min-width:96px;margin:0}
+#processors .meterScroll{overflow-x:auto;margin:10px 0}
+#processors pre{white-space:pre-wrap;line-height:1.6}
+#processors .row{flex-wrap:wrap}
+#processors .calControls{background:#f0f5f7;border-radius:10px;padding:12px;margin:10px 0}
+#processors .calControls label{display:block;margin:6px 0}
+#processors .calControls input[type=file]{width:min(100%,270px)}
+#processors .calControls input[type=number]{max-width:88px}
+#processors .calControls [hidden]{display:none}
+#processors .calControls output{display:block;color:#076a60;font-size:13px;margin-top:6px}
+#processors #calMode{max-width:100%}
+#processors .calControls p{margin:6px 0}
+#processors #mcuOutput{display:block;color:#076a60;margin:10px 0}
+@media(max-width:700px){#processors .chips{grid-template-columns:1fr}}
+</style>
+<header><div class="bar">
+<svg class="logo" width="42" height="42" viewBox="0 0 42 42"><rect width="42" height="42" rx="12" fill="#096e67"/><path d="M7 22h7l4-12 6 22 4-13 2 3h5" fill="none" stroke="#d8fff3" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"/></svg>
+<div><h1>Inverter Atlas</h1><small id="releaseCaption"></small></div>
+<select id="rating" aria-label="Firmware package" title="Switching firmware restarts this session"><option value="6">6 kW · 8.33.110</option><option value="12">12 kW · 8.32.121</option></select>
+<div class="push status" id="status">Waiting for files</div>
+<button id="pause" disabled>Ⅱ &nbsp; Pause</button><button class="primary" id="restart" disabled>↻ &nbsp; Restart</button>
+</div></header>
+<main>
+<div id="layout">
+<section>
+<div id="bench">
+<div class="row"><div class="group" id="views" aria-label="Screen view"><button id="flat" aria-pressed="true">Flat screen</button><button id="space" aria-pressed="false">3D inverter</button></div><span id="page"></span><button id="testShortcut" disabled hidden>Auto Test</button><label class="push"><input type="checkbox" id="targets"> Show touch areas</label></div>
+<div id="glass">
+<canvas width="800" height="480" id="lcd" aria-label="Virtual touchscreen running the display application"></canvas>
+<canvas id="cabinet" hidden width="1600" height="960" aria-label="3D inverter with live touchscreen"></canvas>
+<div id="cover"><p id="message">Starting the verified package…</p></div>
+</div>
+<div id="pageTools" hidden>
+<span id="pageCaption"></span>
+<button id="openRecords">View records</button>
+<button id="earlier" aria-label="Previous record or list">‹ Previous</button>
+<button id="later" aria-label="Next record or list">Next ›</button>
+<button id="closeList">Close list</button></div>
+<p hidden id="testInfo" role="status"></p>
+<div id="camera" hidden><button id="overview">Whole unit</button><button id="panelView">Front panel</button><button id="focusLCD">Focus screen</button><input aria-label="Zoom" id="zoom" type="range" min="1" max="14" step=".1" value="1"><span>Drag to rotate · Tap a control</span></div>
+<div id="hardware" hidden>
+<button data-key="0">⚙ Menu</button><button data-key="1">△ Up</button><button data-key="2">▽ Down</button><button data-key="3">✓ Confirm</button>
+<div class="lamps"><span id="lamp0" style="--lamp:#ff4949">Fault</span><span id="lamp1" style="--lamp:#45eb94">Charge</span><span id="lamp2" style="--lamp:#ffce41">AC/INV</span></div>
+</div>
+<div class="row foot"><span id="last">No connection to equipment</span><span id="count" class="push"></span></div>
+</div>
+<div id="outputs">
+<div id="plantValues">
+<div><small>PV supplied</small><b id="pvW">—</b></div>
+<div><small id="batLabel">Battery</small><b id="batW">—</b></div>
+<div><small id="netLabel">Grid</small><b id="netW">—</b></div>
+<div><small>Load served</small><b id="loadW">—</b></div>
+</div>
+<div id="plantLine"></div>
+</div>
+<details id="meters" class="card" open>
+<summary>Electrical readings <span>Live inputs to the display</span></summary>
+<div class="inner"><table><thead><tr><th>Channel</th><th>Voltage · V</th><th>Current · A</th><th>Power · W</th></tr></thead><tbody id="meterRows"></tbody></table>
+<p id="dispatch"></p><p id="balance"></p><p>Negative watts mean battery charging or grid export. AC uses unity power factor. Current rounds to 0.1 A on the firmware link.</p></div></details>
+<div id="alarm" hidden><label for="reported"><b>Reported fault</b></label>
+<select id="reported"><option value="0">None</option><option value="26">26 · Relay / bypass backfeed</option><option value="1">01 · Low battery voltage</option><option value="9">09 · High solar voltage</option><option value="14">14 · Inverter overload</option><option value="21">21 · Fan fault</option><option value="53">53 · Grid lost</option><option value="58">58 · Battery link lost</option><option value="custom" disabled>Other register value</option></select>
+<output id="observed"></output></div>
+<p id="hint">Tap the solar panel and change PV 1 voltage to try a live reading. Faults test the display’s response to a report. The bench does not operate or sense relay contacts.</p>
+</section>
+<section class="card" id="side">
+<div class="row"><h2 id="panelTitle">Virtual inverter</h2>
+<select id="scenario" aria-label="Environment example">
+<option value="normal">Daylight</option><option value="reserve50">3 kW · 50% reserve</option><option value="dip">Voltage dip</option><option value="high">High voltage</option><option value="freq">Low frequency</option><option value="heat">Overtemperature</option><option value="comms">Battery link lost</option><option value="dark">No sunlight</option><option value="out">Grid outage</option><option value="low">Low battery</option><option value="full">Full battery</option><option value="support">8 kW · Grid assist</option><option value="surge">8 kW · Off-grid overload</option><option value="stuck">Stuck relay</option><option value="custom" disabled>Custom</option>
+</select><select hidden id="preset" class="push" aria-label="Input preset"><option value="normal">Daylight</option><option value="dark">No sunlight</option><option value="low">Low battery</option><option value="out">Grid outage</option><option value="custom" disabled>Custom</option></select></div>
+<nav id="selector" class="tabs"><button class="chosen" id="auto">Environment</button><button id="manual">Manual registers</button></nav>
+<section id="environment">
+<div class="row toggle"><label for="profile">Grid standard</label>
+<select id="profile"><option value="2">Europe · EN 50549-1</option><option value="0">Italy · CEI 0-21</option><option value="1">Germany · VDE 4105</option><option value="unknown" disabled>Unsupported</option></select></div>
+<div id="activeGrid"><div class="row"><b id="plantState"></b><span id="clock" class="push mono"></span></div>
+<span id="limits" class="sub"></span><span id="timing" class="sub"></span><span id="schedule" class="sub"></span></div>
+<nav class="tabs" id="envTabs"></nav>
+<div id="envFields"></div>
+<div class="row" id="plantActions"><button id="dip">190 V dip</button><button id="restore">Restore grid</button></div>
+<div class="row toolbar"><select id="speed" aria-label="Environment clock"><option value="0">Hold time</option><option value="0.1">0.1× time</option><option value="1" selected>1× time</option><option value="10">10× time</option><option value="60">60× time</option><option value="300">300× time</option></select>
+<button data-step="0.1">+0.1 s</button><button data-step="0.02">+20 ms</button><button data-step="1">+1 s</button><button data-step="60">+1 min</button><button data-step="900">+15 min</button><button data-step="86400">+1 day</button></div>
+</section>
+<div id="independent" hidden><nav class="tabs" id="tabs"></nav>
+<label><input type="checkbox" checked id="balanceGrid"> Balance grid after source or load edits</label>
+<div id="fields"></div>
+<button hidden id="extra">More readings</button>
+</div><div id="connection" class="row"><label><input id="online" type="checkbox" checked> Reply to requests</label><button class="push" id="reset">Reset inputs</button></div>
+<p class="sub" id="modeled">Solar settings control available power. The inverter draws only what it can use. Electrical response and relay timing are modeled. The display runs its original firmware.</p><p class="sub" hidden id="manualHelp">Green means the value was sent in a reply. Amber means a change is pending. Gray means the display has not requested it. Edit watts to adjust current at the same voltage. Editing volts or amps updates power. Grid edits are direct. Any remaining surplus or shortfall appears under Electrical readings.</p>
+</section>
+</div>
+<details class="card" id="processors"><summary>MCU startup &amp; signals <span id="processorStatus">Loading firmware</span></summary>
+<div class="inner"><div class="chips"><div><b>Main controller · MCU1</b><output id="mainTrace"></output></div>
+<div><b>Grid processor · MCU2</b><output id="gridTrace"></output></div></div>
+<div class="calControls">
+<label>Chip calibration <select id="calMode"><option value="strict">Supplied firmware only</option><option value="model">Estimated chip behavior</option><option value="capture">Local factory data</option></select></label>
+<p id="calStrict">Startup pauses when the chips request factory data missing from the update.</p>
+<div id="calModel" hidden><p>The main chip sees blank calibration entries. A separate test routine sets nominal grid chip trims. These estimates cannot reproduce an individual unit.</p>
+<label>Grid chip offset in counts <input id="gridTrim" type="number" min="-256" max="255" step="1" value="0"></label></div>
+<div id="calFiles" hidden><p>Choose raw little-endian chip data for this release. Each file stays in memory until you clear it or switch releases. An empty slot keeps that chip in firmware-only mode. File size cannot confirm a match.</p>
+<label>Main chip · 4,096 bytes <input type="file" id="mainOTP"></label>
+<label>Grid chip · 2,048 bytes <input type="file" id="gridOTP"></label>
+<button id="clearOTP">Clear chip files</button><output id="otpMessage" aria-live="polite"></output></div>
+<div id="calPin" hidden><label>Test pin · % of reference <input id="bootPin" type="number" min="0" max="100" step="any" value="50"></label>
+<p>This holds the main converter input constant during startup. The grid chip uses the same level for a separate conversion test. Board wiring is unknown.</p><output id="pinReadout"></output>
+<details><summary>Optional board memory</summary>
+<p>Attach a raw serial memory image for this run. Use a power of two between 256 and 65,536 bytes. The chip type is inferred. Each restart uses a fresh copy. Without a file the device stays disconnected.</p>
+<label>Memory image <input type="file" id="memoryOTP"></label>
+<button id="clearMemory">Disconnect memory</button>
+<output id="memoryMessage" aria-live="polite"></output></details></div>
+</div>
+<div class="row"><label><input type="checkbox" checked id="mcuClock"> Main oscillator</label><button id="mcuReset">Rerun startup</button></div>
+<p>Both update images run from their application branches. Each run ends at missing data, an unsupported operation or the step limit. The display and virtual inverter run separately. Tap the center inverter on Home to view versions from the firmware.</p>
+<h3>Isolated signal test</h3><p>The controller samples two input pairs. Its math processor converts four shared values. Select voltages or currents from the virtual inverter. The scales below are test assumptions. The physical board connections are unverified. These readings do not command the inverter.</p>
+<div class="row"><label>Signal group <select id="signalGroup"><option value="voltage">Voltages</option><option value="current">Currents</option></select></label><label><input id="adcManual" type="checkbox"> Adjust sensor inputs independently</label></div>
+<div class="meterScroll"><table><thead><tr><th>Test input · full scale</th><th>Level</th><th>Reading</th><th>ADC counts</th><th>Math output</th></tr></thead><tbody id="signalRows"></tbody></table></div>
+<output id="mcuOutput"></output>
+<details><summary>Startup trace</summary><pre class="mono" id="bootLog"></pre></details>
+</div></details>
+<details class="card" id="discover"><summary>Hidden screens &amp; shortcuts <span id="discoveryCount">Explore the display</span></summary>
+<div class="inner"><section>
+<h3><label for="destination">Verified screens</label></h3>
+<select id="destination"></select>
+<p id="directions"></p><p id="routeAbout"></p>
+<button id="nextTouch" class="primary" disabled>Start from Home</button>
+<output id="routeState" aria-live="polite"></output>
+</section><section>
+<h3>What else is in the files?</h3>
+<p><b>Frequency records</b> open on page 39. From Auto Test, choose View records. Use Previous from record 1 to reach record 8 or Next to step through all eight.</p>
+<p><b>Layout 255</b> matches the five-row lists inside menus such as Language and Battery Type. Scroll or close them with the controls below the screen. No separate page was confirmed.</p>
+<p>There are labels for wind turbines and automatic test records. These graphics alone do not confirm working modes. No game or Easter egg was confirmed.</p>
+<p>Another two-key hold sent a setting request without opening a page. The guide leaves that action out.</p>
+</section></div></details>
+<details class="card" id="faultLog"><summary>Historical Fault <span id="faultCounter"></span></summary>
+<div class="inner">
+<div class="row"><button class="primary" id="openFaults">Open on touchscreen</button><button id="eraseFaults">Clear saved faults</button><span class="sub push" id="faultHint"></span></div>
+<p id="navigateNote" aria-live="polite"></p>
+<div class="historyTable"><table><thead><tr><th>Code</th><th>Simulated fault time</th><th>Touchscreen position</th></tr></thead><tbody id="faultRows"></tbody></table></div>
+<p>Newest first here. The original screen uses four records per page and shows the fault names. Records stay after recovery. Repeated alarms are logged only after they clear or change. The controller filters some codes in Environment mode. Manual reports go straight to its recorder.</p>
+</div></details>
+<dialog id="clearConfirm"><form method="dialog"><h2>Clear fault history?</h2><p>This removes the bench’s saved fault records. Active alarms and energy readings will stay unchanged.</p><div class="row"><button value="cancel">Cancel</button><button class="primary" value="clear">Clear history</button></div></form></dialog>
+<details class="card" id="reserveGuide"><summary>3 kW export limit &amp; 50% reserve <span>Settings guide and offline example</span></summary>
+<div class="inner">
+<p>Offline test scenario only. This model does not establish safe settings for any installation.</p>
+<table><thead><tr><th>Settings menu</th><th>Selection</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Work mode setup</td><td><b>On grid</b> and <b>First to load</b></td><td>Serve loads, then charge from solar and export surplus.</td></tr>
+<tr><td>Battery energy manage</td><td><b>Battery to home load</b> with a working external current sensor (CT), or <b>Battery to UPS load</b> for the backup output only</td><td>Use battery energy for loads. Leave battery selling off.</td></tr>
+<tr><td>On grid setup → Basic</td><td><b>Sell Power Max 3000 W</b></td><td>Cap solar exports. Leave Buy Power Max and zero-export calibration separate.</td></tr>
+<tr><td>Battery setup → Battery Manage → next page</td><td><b>Restart discharge 55%</b> first, then <b>SOC stop discharge in hybrid 50%</b></td><td>Give the battery a five-point restart margin. Keep the charge ceiling and low-fault settings separate.</td></tr>
+<tr><td>Work mode setup and Peak shaving</td><td><b>Grid charging off</b> and no timed grid charging or conflicting discharge schedules</td><td>Use the grid for loads at the reserve. Only solar replenishes the battery.</td></tr>
+</tbody></table>
+<p><b>This is a discharge floor while connected to the grid.</b> It does not top up a battery that has fallen below 50%. An outage can use the reserve. For a limited grid top-up, the manual describes a timed Grid charge slot with Stop SOC. That option uses grid energy and is outside the automatic example.</p>
+<div class="row"><button class="primary" id="runReserve">Start reserve test</button><button id="bright">Set 6 kW solar</button></div>
+<p>The example holds simulated time at 55% with a 2 kW load. Press <b>+15 min</b> to reach 50%, then again to see the grid carry the load. Set 6 kW solar and advance five more 15-minute steps. The model reaches full charge and exports 3 kW. A 6 kW power limit is modeled on the supplied display. Nothing is sent to a real inverter.</p>
+<p>Reference · SRNE HESP 3.6–6 kW EU single-phase user manual V2.7, sections 5.2.2–5.2.4. This is a test case, not a certified export limiter.</p>
+</div></details>
+<details class="card" id="plantLog"><summary>Grid limits &amp; event history <span id="routine"></span></summary><div class="inner">
+<section><h3>Active protection settings</h3><table><thead><tr><th>Stage</th><th>Limit</th><th>Delay</th><th>Recovery</th></tr></thead><tbody id="rows"></tbody></table>
+<details id="conversionGuide"><summary>Controller conversions</summary><p>These are inputs to the controller’s grid checks. Voltage is a percentage of the selected reference. Frequency is in millihertz. The last column shows the delay.</p><pre class="mono" id="packedGrid"></pre></details>
+<form id="editStage"><label>Stage<select id="stage"></select></label><label>Limit <span id="scaleUnit"></span><input type="number" min="0.01" required id="threshold"></label><label>Delay (ms)<input id="delay" type="number" min="0" max="1310700" step="20" required></label><label>Recovery<input type="number" min="0.01" required id="recover"></label><button class="primary">Apply</button><button type="button" id="reload">Reload profile</button></form>
+<output id="editResult" aria-live="polite"></output>
+<p>These settings come from the controller’s profile routine and the display’s configuration messages. Edits stay in the virtual inverter. The bench compares total voltage, split equally between L1 and L2. It models trip and recovery behavior. This is an offline test, not a grid compliance check.</p></section>
+<section><h3>Relay commands and feedback</h3>
+<div id="contacts"><div>Grid<output id="contactGrid"></output></div><div>Load<output id="contactLoad"></output></div><div>Battery<output id="contactBattery"></output></div></div>
+<h3>Virtual inverter events</h3><div id="events" class="mono"></div><p id="command"></p><p id="energy"></p></section>
+</div></details>
+<details class="card" id="panelGuide"><summary>Panel controls &amp; extra screens</summary>
+<div class="inner"><p>Choose <b>3D inverter → Front panel</b>. The gear cycles Home, History and Settings on this display. Up and Down change the selection. Confirm opens it. The side power and solar switches change the virtual environment.</p>
+<p>The display drives the lights. Red signals a fault. Green flashes during charging and stays on at full charge. Yellow flashes for inverter operation and stays on for grid supply.</p>
+<p>Use 2718 as the local test value. Tap a password field to open the numeric keypad. Use the blue arrow to enter the number, then the screen’s own Confirm or OK. The small down arrow cancels entry. Use test values only. The original controller instructions check the entry. Changes survive a display restart and reset when the app or page reloads.</p>
+<p>On Home, tap the central inverter icon for <b>Inverter Data</b>. Tap Next page for temperatures and phase readings, then again for DC bus voltages. The lower generator icon opens <b>Generator</b>. These are display pages. Some readings have no simulated source. Ports &amp; signals shows two active serial interfaces and two inactive ones. The wiring of the second active interface is unconfirmed.</p>
+<p>The Down and Confirm combination opens Auto Test from Home. Use the shortcut above the screen or the Hidden screens guide. The other combination has no confirmed menu.</p></div></details>
+<details class="card" id="ports"><summary>Ports &amp; signals <span id="coverage">Display processor only</span></summary>
+<div class="inner">
+<section><h3>Display serial ports</h3><p>UART4 carries the virtual inverter replies. Counts are bytes transmitted and received by the display.</p>
+<table><thead><tr><th>Port</th><th>Receiver</th><th>TX</th><th>RX</th><th>Last RX</th></tr></thead><tbody id="serial"></tbody></table>
+<div class="row"><button id="drop">Drop next reply</button><button id="corrupt">Damage next checksum</button><button id="cancelFault">Cancel</button></div>
+<output id="linkTest" aria-live="polite"></output>
+<div class="row"><select id="uart" aria-label="Auxiliary receiver"><option value="2">UART2</option><option value="3">UART3</option><option value="5">UART5</option></select>
+<input id="bytes" aria-label="Hex bytes" placeholder="Hex bytes" maxlength="191"><button id="send">Send bytes</button></div>
+<output id="sent"></output><p>Auxiliary receivers accept raw bytes only when enabled by the firmware. No external equipment is connected.</p></section>
+<section><h3>Display digital pins</h3><p>Change the level returned on a pin read. Release returns control to the firmware’s port value.</p>
+<table><thead><tr><th>Input</th><th>Level</th><th>Reads</th><th>Test level</th></tr></thead><tbody id="pins"></tbody></table>
+<table><thead><tr><th>Output</th><th>Level</th><th>Transitions</th></tr></thead><tbody id="lines"></tbody></table>
+<p>These are processor pins. Their physical connections are unknown.</p></section>
+<p class="limit"><b>Outside this bench</b> · Inverter board ports, physical coil behavior, dry contacts, CAN and battery protocols, analog converters, power switching and full control loops are outside this test. Serial timing and pin behavior are approximate.</p>
+</div></details>
+<details class="card" id="decisions">
+<summary>Controller settings check <span id="decisionSummary">76 settings · offline preview</span></summary>
+<div class="inner">
+<p>Preview a value against the controller instructions without changing the bench. Values are whole register words. The preview uses the selected test power and queue depth, with other inputs from the current bench.</p>
+<form id="trial" class="row">
+<label>Setting<select id="trialKey"></select></label>
+<label>Proposed value<input type="number" id="proposed" min="0" max="65535" value="3000" required></label>
+<label>Test power (W)<input type="number" id="trialPower" min="1" max="65535" value="12000" required></label>
+<label>Queued changes<input type="number" id="depth" min="0" max="1024" value="0" required></label>
+<button class="primary" id="previewWrite">Check value</button>
+</form>
+<p id="trialInfo"></p><output aria-live="polite" id="trialResult">Load the display files to begin.</output>
+<p><b>Recent display requests</b> · Environment mode uses a fresh queue per setting and the modeled power limit. These are isolated decisions, not proof that a device saved a setting.</p>
+<pre id="recentWrites" class="mono">Waiting for a translated settings request.</pre>
+</div></details>
+<details class="card" id="connections"><summary>Firmware connections <span id="linkSummary">Waiting for display requests</span></summary>
+<div class="inner">
+<p>Open a screen or save a setting to trace its activity here. <b>Readback only</b> means the bench remembers a value without simulating its effect. <b>No source</b> means the reply used an unassigned word, which may include unused space in a block.</p>
+<p id="linkBreakdown"></p>
+<div class="row"><select id="linkFilter" aria-label="Show connections"><option value="gaps">Gaps in activity</option><option value="writes">Display writes</option><option value="all">All activity</option><option value="settings">76 controller checks</option><option value="disconnected">Settings without effects</option><option value="partial">Partial settings</option><option value="modeled">Modeled settings</option></select>
+<input type="search" id="linkSearch" placeholder="Name or address" aria-label="Find a connection"><span id="linkCount" class="sub"></span></div>
+<div class="scroll"><table><thead><tr><th>Address</th><th>Function</th><th>Current source</th><th>Last reply</th><th>Last write &amp; page</th></tr></thead><tbody id="linkTable"></tbody></table></div>
+<p>Values are raw words. A controller check validates a request. The model handles only part of the inverter. Battery protocols, generator operation, timed voltage stops, separate home metering and some grid modes are incomplete. Restarting or switching input modes starts a new trace.</p>
+</div></details>
+<details class="card" id="traffic"><summary>Firmware activity <span id="stats">No messages yet</span></summary>
+<div class="inner">
+<p id="rawHelp">Use Manual registers to override individual values independently.</p><div class="row" id="raw"><label>Register &nbsp;<input id="address" value="0107" maxlength="4" aria-label="Register address in hex"></label>
+<label>Raw value &nbsp;<input type="number" id="word" min="0" max="65535" step="1" value="3224"></label>
+<button id="apply">Set input</button><output id="result"></output><button class="push" id="save">Save activity</button></div>
+<pre id="trace" class="mono"></pre></div>
+</details>
+<details class="card"><summary>What runs here?</summary><div class="inner"><p>The original T5L51 display application runs from reset on a local 8051 interpreter. The screen uses the supplied backgrounds, icons, touch records and variables. A virtual Modbus device replies with the inputs above. Its register assignments are inferred and can be inspected in Firmware activity.</p><p>The bench runs the controller’s password check, fault logger, grid profile initializer and selected settings handlers with isolated working memory. The electrical response is modeled. Startup pauses at missing chip data by default. Optional calibration tests run independently of the display. Full control loops and the separate graphics runtime remain outside this bench. Timing, text, animation, numeric entry and storage are approximations. Settings affect only this session. Restart reboots the display. Reset inputs restores the simulated inverter defaults. No communications leave this computer.</p></div></details>
+</main>
+<script src="release.js"></script><script src="cpu.js"></script><script src="controller.js"></script><script src="mcu.js"></script><script src="cla.js"></script><script src="history.js"></script><script src="bus.js"></script><script src="screen.js"></script><script src="inputs.js"></script><script src="profiles.js"></script><script src="grid.js"></script><script src="inverter.js"></script><script src="connections.js"></script><script src="cabinet.js"></script><script src="discoveries.js"></script><script src="processor-panel.js"></script><script src="ui.js"></script>
+</html>

@@ -1,0 +1,78 @@
+{
+  "hesp-832": {
+    "version": "8.32.121 / 1.07 / 5.34.27",
+    "benchWatts": 12000,
+    "files": {
+      "main": {
+        "bytes": 475136,
+        "sha256": "5c5d0f44d07722ebfe79111fdcf4256209e7ffed21f970a5b48d514a67142d79"
+      },
+      "grid": {
+        "bytes": 65520,
+        "sha256": "cbdcabe278a1fea79f6c6f1a4612f8148a489176fdeffbcf60ec206ae03b83e6"
+      },
+      "T5L51.bin": {
+        "bytes": 64849,
+        "sha256": "f0ff30a84e772f63ae1008f03448af934147df0fa473ac0dbc5bd28bc780c8b8"
+      },
+      "22_Config.bin": {
+        "bytes": 131076,
+        "sha256": "1facbef81bf42ba14d4c664f304ef662b8f3f40a52c02ef4ca51e4308adac6d4"
+      },
+      "13TouchFile.bin": {
+        "bytes": 36466,
+        "sha256": "01c4cef04989b9698e5192bb0b6ebba4bdcb5fc4b8a4e1298e1e7bbd57d092ec"
+      },
+      "14ShowFile.bin": {
+        "bytes": 137472,
+        "sha256": "0daef232efad5e70de85522a20b85e5b79c8ef3a2ab9cd3bfec3020afa6043b7"
+      },
+      "23background.icl": {
+        "bytes": 2557720,
+        "sha256": "1bf5cde47b12230374e1c856b2086e06241db01216a154bf8b89b26dcc8d986e"
+      },
+      "42.icl": {
+        "bytes": 15379756,
+        "sha256": "974cfd974d3328a1c2bb67f8da34af0d851c25d97de2360ae37f04baa47c3c02"
+      }
+    }
+  },
+  "hesp-833": {
+    "version": "8.33.110 / 1.09 / 5.34.16",
+    "benchWatts": 6000,
+    "files": {
+      "main": {
+        "bytes": 475136,
+        "sha256": "a3dd312d2e0369380bebfd8e2bff3467d07295fcd2f914ed2bcae35d565af16d"
+      },
+      "grid": {
+        "bytes": 65520,
+        "sha256": "d0f2d39bb3c8819dd67090a134db2b9f65fa3dba325f03a9f1fc306c2adbcdcc"
+      },
+      "T5L51.bin": {
+        "bytes": 64334,
+        "sha256": "8eebde631dc60d12b2a83f971969cf5bd32d8d8aa138435912e75b6a8cc0167a"
+      },
+      "22_Config.bin": {
+        "bytes": 131076,
+        "sha256": "1facbef81bf42ba14d4c664f304ef662b8f3f40a52c02ef4ca51e4308adac6d4"
+      },
+      "13TouchFile.bin": {
+        "bytes": 36562,
+        "sha256": "61ce156179577515e8a11cf4595068487a8c31c0c3537c2a8a6dab398aea67c9"
+      },
+      "14ShowFile.bin": {
+        "bytes": 138176,
+        "sha256": "e717451c26aab4f0df5bb5200d95e76df0184ab5221edfb31a8e0c3576e2964b"
+      },
+      "23background.icl": {
+        "bytes": 2573752,
+        "sha256": "ce964552086cce314c39825b717746c8754742afce9696602f3c5e7ceb68c6f4"
+      },
+      "42.icl": {
+        "bytes": 15385236,
+        "sha256": "6bcd9adbfb51534d168e4519d700ce9ebc24c1eaf7f072eb806811bc4187a648"
+      }
+    }
+  }
+}
