@@ -1,6 +1,6 @@
-# Private reconstruction
+# Firmware analysis and reconstruction
 
-[Home](../README.md) · [Notebook](findings.md) · [Testing](testing.md)
+[Home](../README.md) · [Notebook](findings.md) · [Worked example](../research/hesp/README.md) · [Testing](testing.md)
 
 The repository contains the analysis programs. Disassembly, pseudocode, data tables and reconstructed binaries are generated locally from your own inputs. They are deliberately excluded from publication.
 

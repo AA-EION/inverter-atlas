@@ -17,6 +17,8 @@
 !/docs/testing.md
 !/models/equipment-room.html
 !/profiles/hesp.json
+!/research/hesp/README.md
+!/research/hesp/profile.c
 !/src/catalog.js
 !/src/hesp/bus.js
 !/src/hesp/cabinet.js
@@ -53,6 +55,7 @@
 !/tests/hesp/electrical-test.cjs
 !/tests/hesp/history-test.cjs
 !/tests/hesp/limits-test.cjs
+!/tests/hesp/profile.cjs
 !/tests/hesp/record-test.cjs
 !/tests/hesp/reserve-test.cjs
 !/tests/public.cjs

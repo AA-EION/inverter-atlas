@@ -1,78 +1,72 @@
-![Inverter Atlas · Firmware research](docs/banner.svg)
-
 # Inverter Atlas
 
-**An offline workbench for understanding how inverters run.** Explore a 3D equipment room, follow a touch from the screen to a register write, and compare firmware revisions against repeatable tests. The long-term goal is a public library of documented behavior, emulators and independently written source across inverter families.
+**An open-source project for reverse engineering solar inverter firmware.** Our goal is to document firmware across manufacturers, explain what changes between releases, and publish readable source for the behavior we can verify.
 
-[Try it](#first-run) · [Discoveries](docs/findings.md) · [Testing](docs/testing.md) · [Reconstruction](docs/recovery.md) · [Add a family](CONTRIBUTING.md) · [AI guide](AGENTS.md) · [MIT](LICENSE)
+[Research notebook](docs/findings.md) · [Source reconstruction](docs/recovery.md) · [Version comparison](research/hesp/README.md) · [Contributing](CONTRIBUTING.md)
 
-| Today | Evidence |
-|---|---|
-| **1 family · 2 release sets** | SRNE HESP is the first adapter. Each release keeps its two controller programs and display together. |
-| **6 programs reconstructed locally** | All six matched their input bytes. Some bytes are preserved as unclassified data. Original high-level source remains unavailable. |
-| **76 settings checked in C** | 57,456 comparisons against isolated controller instructions for the 8.32 release. |
-| **1 live display, 2 startup traces** | The display runs from reset. Both controllers execute bounded startup tests. Their control loops do not yet drive the electrical model. |
+![SRNE HESP 8.32.121 main image. Of 475,136 bytes, assembly accounts for 305,546, startup records for 5,788 and other data for 163,802.](docs/banner.svg)
 
-> **Offline research only.** No firmware, extracted graphics, factory memory or programming utility ships here. Bring a package you are authorized to study. The test bench cannot establish device compatibility, safe operating limits or update acceptance.
+## Research coverage
 
-## First run
+The first family under investigation is **SRNE HESP**. Each release contains a main controller application, a grid controller application and a display program. The project tracks them together by [SHA-256 fingerprint](profiles/hesp.json).
 
-**No firmware or development tools?** Open [the original 3D equipment room](models/equipment-room.html) locally in your browser. Drag to rotate, scroll to zoom and double-click to reset. The project creator contributed the Spanish-language drawing. It also supplies the cabinet, screen and switch positions used by the simulator.
-
-**To use the bench**, install Node.js 22 or newer. Run this command from the repository root.
-
-```sh
-node tools/build.cjs
-```
-
-Open **dist/index.html** in a current desktop browser. You can explore the room immediately. To launch a firmware session, select the matching version and choose your extracted update folder. The browser verifies eight file fingerprints in memory. [See the expected inputs and test steps](docs/testing.md).
-
-| Profile | Main | Grid | Display | Bench assumption |
+| Release | Main controller | Grid controller | Display | Static reconstruction |
 |---|---|---|---|---|
-| `hesp-832` | 8.32.121 | 1.07 | 5.34.27 | 12 kW |
-| `hesp-833` | 8.33.110 | 1.09 | 5.34.16 | 6 kW, model identity unresolved |
+| `hesp-832` | 8.32.121 | 1.07 | 5.34.27 | 3 of 3 byte-identical |
+| `hesp-833` | 8.33.110 | 1.09 | 5.34.16 | 3 of 3 byte-identical |
 
-## Three experiments
+The reconstruction preserves unclassified bytes alongside assembled instructions and decoded startup records. A byte match confirms that the reconstruction reproduces the input. The original high-level source, symbols and hardware calibration remain unavailable. Conflicting model identifiers in the second package also leave its exact board revision open.
 
-1. **Follow a signal.** In *MCU startup & signals*, keep the default to see where factory data is missing. Select *Estimated chip behavior*. Change the test pin from 25% to 50% and compare the firmware results in [the notebook](docs/findings.md).
-2. **Watch a fault travel.** In *Manual registers*, raise a reported fault, clear it, and inspect the history page. The display requests records across a virtual serial connection. The browser keeps a local history for each release.
-3. **Test a power limit.** In the reserve example, advance the model from 55% to 50% charge. Observe the grid take over the load. Compare surplus solar, grid support and isolated overload. These electrical responses are model predictions.
+## Case study · Grid profile selection
 
-## How the pieces fit
+What happens when the controller receives a new grid profile? Tracing register `0xE403` revealed two changes in the main application.
 
-```mermaid
-flowchart LR
-  I[Private files] --> V{Match all hashes}
-  V --> D[Display CPU]
-  D <--> B[Virtual serial peer]
-  B <--> P[Electrical model]
-  B <--> S[Selected controller routines]
-  V --> M[Main and grid startup]
-  M --> T[Instruction and pin traces]
-  G[Contributed drawing] --> U[3D console]
-  D <--> U
-```
+| Handler behavior | 8.32.121 | 8.33.110 |
+|---|---|---|
+| Profile IDs accepted with an empty queue | 0–23 | 0–26 |
+| Notifications when changing from profile 0 to 9 | `E403`, then `E20F` | `E403` only |
+| Handler address in C28x words | `0x09216E` | `0x09253E` |
 
-The gap between startup traces and the electrical model is the next major research problem. See [architecture and open questions](docs/architecture.md).
+The [case study](research/hesp/README.md) follows the dispatch table into both handlers. We compared the [C reconstruction](research/hesp/profile.c) with the original instructions on **396 test cases per release**. The result describes setting validation and queued changes. It does not establish which grid standards a physical unit supports.
 
-## Test and contribute
+### Reproduce the comparison
+
+With Make and a C99 compiler, run this from the repository root.
 
 ```sh
-make test
-make audit
+make research
 ```
 
-Public tests need Node.js, Python 3.10+, Make and a C99 compiler. They use small handwritten examples and require no vendor downloads. Private tests exercise the real inputs. [Testing guide](docs/testing.md) · [Contribution process](CONTRIBUTING.md) · [Reporting sensitive findings](SECURITY.md)
+This prints the reconstructed decisions side by side. It requires no vendor files, browser or attached hardware. To check the original instructions yourself, follow the [private verification procedure](research/hesp/README.md#verify-against-the-applications).
 
-| Directory | Contents |
+## Reconstruct a release
+
+The [Ghidra workflow](docs/recovery.md) starts from three authorized application images. It identifies entry points and RAM copies, separates instructions from startup records and other data, and checks each rebuilt program against the input. For a first pass, run the following with Python 3.10+ and a new output directory outside the checkout.
+
+```sh
+python3 -B tools/recover.py hesp-832 "/path/to/extracted-release" ../private-preflight --prepare
+```
+
+This step checks the three fingerprints and prepares the memory maps without Ghidra. Keep the output private.
+
+## Follow the evidence
+
+| Research question | Start here |
 |---|---|
-| [models](models/) | Standalone interactive room and geometric source |
-| [src](src/) | Catalog, browser bench, interpreters, electrical model and C settings implementation |
-| [profiles](profiles/) | Release identifiers, sizes and SHA-256 digests |
-| [tools](tools/) | Offline builder, review checks, private reporting and optional Ghidra analysis |
-| [tests](tests/) | Public checks and isolated tests for authorized firmware owners |
-| [docs](docs/) | Research notebook, reproducibility steps and limitations |
+| Where does execution start, and what moves into RAM? | [Entry points and startup](docs/findings.md#startup-and-processor-differences) · [Ghidra analysis](tools/recovery/Recover.java) |
+| How do register writes reach memory? | [Address maps and queues](docs/findings.md#serial-memory-and-configuration) · [C99 implementation](src/settings/settings.c) |
+| How does the panel select pages and read faults? | [Display records](docs/findings.md#display-resources-and-navigation) · [Fault history](docs/findings.md#grid-limits-history-and-energy) |
+| Can the programs be rebuilt from local inputs? | [Recovery procedure](docs/recovery.md) · [Analysis scripts](tools/recovery/) |
+| Which conclusions still need measurements? | [Evidence and open questions](docs/architecture.md) |
 
-## License and independence
+The broader settings study covers 76 register decisions in 8.32.121. Its C implementation agreed with the instruction interpreter on 57,456 test cases. Extending that comparison to other releases is an open research task.
 
-The [MIT license](LICENSE) covers the contributed code, drawing and documentation. Vendor materials, local reconstruction outputs and separately installed tools are outside this grant. Model names identify the research subjects. This is an independent project with no manufacturer affiliation. Review [publication boundaries](SECURITY.md) before sharing work.
+## Validation tools
+
+Run `make test` for the public regression suite and `make audit` to review the source distribution. The [optional simulator](docs/testing.md#interactive-simulator) helps examine display traffic, selected routines and startup traces. Its electrical model runs separately from the controller programs. No physical inverter is required.
+
+## Contributing
+
+Contributions can start with a single documented register, a corrected address, or a reproducible finding from another family. See the [research contribution guide](CONTRIBUTING.md), [instructions for coding agents](AGENTS.md) and [publication policy](SECURITY.md).
+
+[MIT license](LICENSE) for the contributed code, documentation and drawing. Firmware, extracted assets and private reconstruction outputs are excluded. Inverter Atlas is independent of the manufacturers it studies.

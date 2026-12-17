@@ -1,6 +1,6 @@
 # Responsible use and publication
 
-This is a local research tool. It contains no flashing commands or live inverter transport. Keep investigations separate from installed systems. The model has no safety certification and cannot approve grid settings, equipment changes or an update.
+Inverter Atlas publishes reverse engineering methods, research findings and independent source implementations. Keep investigations separate from installed systems. The optional simulator cannot establish safe grid settings, device compatibility or update acceptance.
 
 ## Material for the public repository
 

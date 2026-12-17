@@ -2,9 +2,17 @@
 
 ## Start here
 
-Read [README](README.md), [architecture](docs/architecture.md), [the research notebook](docs/findings.md) and [publication rules](SECURITY.md). Inspect the working tree for user edits before changing anything. Preserve unrelated work. Determine the profile, evidence source, expected observation and smallest reproducible test. When the request is a question, answer it directly.
+The purpose of Inverter Atlas is to reverse engineer inverter firmware and publish reproducible findings and independently authored source. Start from the firmware question. Use the simulator when it helps test a claim. A request to investigate an unknown routine does not imply a new simulator feature.
 
-The mission is an open library of independently authored inverter implementations and testable firmware behavior. The current implementation supports two HESP release sets. Be precise about which set was exercised.
+Read [README](README.md), the [research notebook](docs/findings.md), [evidence standards](docs/architecture.md) and [publication rules](SECURITY.md). Inspect the working tree for user edits before changing anything. Preserve unrelated work. When the request is a question, answer it directly.
+
+## Research workflow
+
+1. Identify the program, release, fingerprint and unresolved question. Check whether an existing report already answers it.
+2. Trace the relevant entry, caller and memory references. Document byte versus word addresses and any relocated ranges. Keep inferred names distinguishable from verified behavior.
+3. Choose one experiment that could invalidate the interpretation. Control the initial state and record outputs, side effects and missing dependencies.
+4. Publish a concise finding with reproducible steps. Follow the [cross-release example](research/hesp/README.md). Keep observations separate from estimates. An exact binary comparison proves byte coverage. It cannot establish that every instruction or hardware effect is understood.
+5. Prefer a small, independently testable implementation for recovered logic. Keep tests usable without the graphical interface. New research families can start with documentation alone.
 
 ## Non-negotiable boundaries
 
@@ -19,26 +27,25 @@ The mission is an open library of independently authored inverter implementation
 
 | Change | Files to inspect first | Required regression |
 |---|---|---|
-| Input identity | profiles/hesp.json, src/catalog.js, src/hesp/release.js | Unknown, incomplete and mixed sets fail closed |
-| Front panel | src/hesp/cpu.js, screen.js, bus.js, ui.js, cabinet.js | Original page navigation, key input, lights, inverse touch mapping |
-| Controller execution | src/hesp/controller.js, mcu.js, cla.js | Strict stop, disabled clock, bounded estimated run and shared RAM |
-| Settings | src/settings, src/hesp/controller.js, connections.js | Compare status, final words, ordered changes and queued keys |
-| Electrical behavior | src/hesp/inputs.js, grid.js, inverter.js, history.js | Conservation, limits, source direction, clock rollover and fault edges |
+| Comparative research | research/hesp, tests/hesp/profile.cjs | Check the claim against both releases and retain a public C example |
 | Static recovery | tools/recover.py, tools/recovery | Check byte coverage, alias mapping, endianness and independent comparison |
+| Input identity | profiles/hesp.json, src/catalog.js, src/hesp/release.js | Unknown, incomplete and mixed sets fail closed |
+| Settings | src/settings, src/hesp/controller.js, connections.js | Compare status, final words, ordered changes and queued keys |
+| Controller execution | src/hesp/controller.js, mcu.js, cla.js | Strict stop, disabled clock, bounded estimated run and shared RAM |
+| Front panel | src/hesp/cpu.js, screen.js, bus.js, ui.js, cabinet.js | Original page navigation, key input, lights, inverse touch mapping |
+| Electrical behavior | src/hesp/inputs.js, grid.js, inverter.js, history.js | Conservation, limits, source direction, clock rollover and fault edges |
 | Browser packaging | tools/build.cjs, src/start.html, src/launch.js | No input bytes in build, offline startup and incomplete input rejection |
 
 The C28x and CLA use word addresses. Display code and file offsets are byte-addressed. Always label the unit. JavaScript uses CommonJS in Node and a shared browser closure. Keep the script order in src/hesp/index.html synchronized. A top-level name collision can break the browser even when isolated Node tests pass.
 
-## Work cycle
+## Verification before handoff
 
-1. Write down the question and define one test that can falsify the proposed behavior. Record the shortest reproducer without including private material.
-2. Run `make test`. Use synthetic, independently authored vectors for public regressions. Avoid new dependencies unless they solve a demonstrated problem.
-3. For a supplied matching release, set ATLAS_ID and ATLAS_DIR only for that command and run `make verify`. Run both releases for shared changes. See [testing](docs/testing.md) for browser checks. Never search personal folders for missing inputs.
-4. For reconstruction changes, use a fresh directory outside the repository. Check all three images per affected release. Preserve the previous run for comparison. Never treat reconstructed bytes as newly licensed source.
-5. Update the notebook with the profile, address units, conditions, observed output, interpretation, counterexamples and remaining uncertainty. Put new families in separate adapters and reports.
-6. Run `make audit`. Inspect every changed path and the actual diff. The ignore policy is restrictive. Explicitly add reviewed source types to the allowlist and audit when extending the structure. Never use force-add for a blocked file.
-7. Report the exact checks run and their limits. Separate public tests, local firmware execution, static reconstruction and physical validation. If private files are absent, complete the public suite and mark integration unverified.
+* Run `make research` for the standalone C example. For a supplied matching package use `make verify-profile` to compare against the original handler. Both commands work without building the browser page.
+* Run `make test` for public checks. For shared execution changes run `make verify` for each available release with ATLAS_ID and ATLAS_DIR scoped to that command. See [testing](docs/testing.md). Never search personal folders for missing inputs.
+* For changes to static recovery follow [the reconstruction procedure](docs/recovery.md) in a fresh private directory. Check all three program comparisons and preserve the prior run.
+* Update the notebook or family report with the question, method, locations, evidence and remaining limits. Add exact paths of new public files to the allowlist. Never force-add blocked files.
+* Run `make audit` and inspect the diff. Regenerate any requested source archive with `make archive`. Report public tests, local firmware comparisons and physical validation separately.
 
-## Good next tasks
+## Open investigations
 
-Trace the grid polling interrupt source, characterize application-to-application traffic, and establish an evidence-backed analog channel map. Read the open milestones in the architecture guide. No board mapping should be inferred solely from an HMI label or a power rating.
+Read the [research questions](docs/architecture.md#open-research-questions). The E403 handler is a starting point for tracing the queue consumer. Other open questions include the grid polling interrupt, transport between controllers and the identity of persistent storage.

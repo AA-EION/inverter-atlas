@@ -1,17 +1,29 @@
-.PHONY: all build test verify audit
+.PHONY: all research verify-profile build test verify audit
 CFLAGS = -std=c99 -Wall -Wextra -Werror -O2
 
 all: test
+
+# This study runs independently of the browser, vendor images and Ghidra.
+research:
+	mkdir -p dist
+	$(CC) $(CFLAGS) research/hesp/profile.c src/settings/settings.c -o dist/profile
+	./dist/profile
+
+verify-profile: research
+	node tests/hesp/profile.cjs --local
+
 build:
 	node tools/build.cjs
 
-test: build
-	node tests/public.cjs
+test: research
+	node tests/hesp/profile.cjs
 	python3 -B tests/records.py
 	$(CC) $(CFLAGS) tests/settings.c src/settings/settings.c -o dist/settings-test
 	./dist/settings-test
+	$(MAKE) build
+	node tests/public.cjs
 
-verify: build
+verify: verify-profile build
 	node tests/hesp/boot.cjs
 	node tests/hesp/calibration-test.cjs
 	node tests/hesp/dispatch-test.cjs

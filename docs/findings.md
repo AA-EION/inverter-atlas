@@ -1,12 +1,12 @@
 # HESP research notebook
 
-[Home](../README.md) · [Repeat the tests](testing.md) · [Private reconstruction](recovery.md)
+[Home](../README.md) · [Version comparison](../research/hesp/README.md) · [Reconstruction](recovery.md) · [Verification](testing.md)
 
 The first set combines 8.32.121, 1.07 and 5.34.27. The second combines 8.33.110, 1.09 and 5.34.16. Unless a second address is shown, detailed addresses below refer to the first set. Controller and CLA addresses are hexadecimal **16-bit words**. Display addresses are hexadecimal **bytes**. Register identifiers belong to a separate protocol address space.
 
 **Observed** means read from the supplied programs or seen during a controlled interpreter run. **Derived** identifies an interpretation supported by those observations. **Modeled** marks a choice made to supply an input or approximate a peripheral. None of the measurements below is a physical bench capture.
 
-## 1 · What is in each update?
+## What is in each update?
 
 | Release | Program | Size in bytes | Instructions assembled | Startup records | Bytes from instructions | Startup bytes | Other bytes |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -23,7 +23,7 @@ The first set combines 8.32.121, 1.07 and 5.34.27. The second combines 8.33.110,
 
 **Identity caveat.** The first main filename identifies HESP48120U200H and F28377S. The second folder identifies HESP4865U140-H, while the main filename names HESP4880U190H and the grid filename names HESP4860U135H. The latter names F28027. The hardware revisions and exact chip markings remain unverified. Keep the sets intact. The second bench rating came from the project owner. Changes between builds cannot be attributed solely to capacity.
 
-## 2 · Startup and processor differences
+## Startup and processor differences
 
 | Observation | 832 | 833 |
 |---|---|---|
@@ -49,9 +49,11 @@ The first set combines 8.32.121, 1.07 and 5.34.27. The second combines 8.33.110,
 
 The main and grid instruction limits in estimated mode are 3,800,000 and 200,000. Traces can stop earlier. Main timers, eCAP, ADC conversion, clock ratios and scheduling are approximate. A repeated polling address does not prove a serviced interrupt or normal control loop.
 
-## 3 · Serial memory and configuration
+## Serial memory and configuration
 
 **Observed.** Main programs drive GPIO 91 and 92 as data and clock. At ABC6F and AD931 they send A0, two address bytes, a repeated start and A1. These transactions fit I²C address 50 hex. With a test memory attached, two independent input patterns returned 0314 and 8192 hex at ABC85 or AD947. Both runs also wrote two bytes to private copies. The real component, capacity, page timing, calibration locations and persistence remain unknown.
+
+**Cross-release finding.** In [the E403 study](../research/hesp/README.md), the numeric upper bound moves from 23 to 26 inclusive. Only the earlier handler queues a second key, E20F, when switching to profile 9. Both check queue depth before considering whether the request repeats the current value. The test covers 396 combinations per release. Later consumers of these changes remain unverified.
 
 **832 settings.** The primary key table at 890CC and targets at ADDC4 contain 77 entries, including a repeated 020C. A miss routes through A4767, with 26 descriptors at 89534. AD2A6 performs the lookup and A5EE1 handles a fallback. The second set moves these tables to 89034, 89D16 and 8949C. The [independent C model](../src/settings/settings.c) covers 76 distinct settings decisions for 832 including nine fallback keys. The display sign-in flow is tested separately.
 
@@ -59,7 +61,7 @@ The main and grid instruction limits in estimated mode are 3,800,000 and 200,000
 |---|---|
 | E400 sell limit | Compares against a floating-point rating word at F570. Above the test rating returns status 3. |
 | E01F / E020 | With the modeled battery link, discharge stop and restart require a five-point separation. Repeating a stored value can return success with no write. |
-| E403 profile selection | More than ten queued changes returns status 4. Accepted IDs exceed the three initialized profiles supported in the bench. |
+| E403 profile selection | For an in-range ID, more than ten pending changes gives status 4. The numeric range exceeds the three profiles tested through initialization. |
 | Time words | High byte is hour, low byte is minute. The selected paths reject invalid times. |
 | Write queue | ACDFA initializes 1,024 entries. AD5DC queues a key. At capacity the modeled mode-2 path replaces the last slot. A9981 consumes IDs and reads current values. |
 
@@ -76,7 +78,7 @@ A7EC3 maps 1,864 words. AD773 handles internal grid parameters and AA0E4 resolve
 
 The 832 connection audit classified 31 of 76 checks as feeding modeled behavior, four as partial and 41 as lacking an attached effect. The live *Firmware connections* view separates last requests, values, sources and write outcomes. A read can include spare fields in a block. Unassigned zeros cannot establish absent functionality.
 
-## 4 · Display resources and navigation
+## Display resources and navigation
 
 The DWIN_SET folder is the separate panel package. The T5L51 application runs on an 8051 interpreter. File 13 describes touches, 14 describes widgets, 22 initializes variables, and libraries 23 and 42 provide backgrounds and icons. The larger package also supplied fonts, configuration and a graphics engine. The bench implements the observed rendering behavior independently. The 832 inventory found 5,894 JPEG streams, 3,783 display records and 953 touch rectangles. Substituting graphics on physical equipment remains untested.
 
@@ -100,7 +102,7 @@ The bench shortcut holds the virtual Down and Confirm contacts on Home. The disp
 
 Menu, Up, Down and Confirm pulse P2.3, P2.4, P2.5 and P3.0 low. Indicators use P2.6, P2.7 and P3.1. P0.0 is unidentified. UART4 exchanges Modbus frames with the test peer. UART2 accepted test bytes. UART3 and UART5 were disabled in the observed run. These numbers are display interfaces, with no established external connector assignments.
 
-## 5 · Grid limits, history and energy
+## Grid limits, history and energy
 
 The selected profile routine initializes Italy, Germany and Europe test profiles. Thresholds start at E404 and delays at E405 with a four-word stride across eight stages. Voltage uses tenths of volts, frequency hundredths of hertz and delay units of 20 ms. Record pairs start at FA00 and FA01. In record mode the top bit of the reading selects a failure icon. Address 99D4 reads an index from 1 through 8. An empty record can display a normal icon. No physical self-test took place.
 

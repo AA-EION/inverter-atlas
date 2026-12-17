@@ -1,34 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="title description">
-  <title id="title">Inverter Atlas</title>
-  <desc id="description">An oscilloscope trace changes into steps of a digital signal next to a line drawing of a controller cabinet.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="234" viewBox="0 0 1200 234" role="img" aria-labelledby="title description">
+  <title id="title">SRNE HESP · Main controller image composition</title>
+  <desc id="description">Proportional shares of the 475,136-byte 8.32.121 main program accounted for by assembly, decoded startup records and remaining data. The bar represents totals, not address order.</desc>
   <defs>
-    <linearGradient id="night" x2=".95" y2=".35">
-      <stop stop-color="#091c31"/><stop offset="1" stop-color="#103a44"/>
-    </linearGradient>
-    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#abffde" opacity=".19"/></pattern>
-    <linearGradient id="steel" x2=".2" y2="1"><stop stop-color="#b2f7e8"/><stop offset="1" stop-color="#548d92"/></linearGradient>
+    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse">
+      <rect width="8" height="8" fill="#304766"/>
+      <path d="M-2 2l4 -4 M0 8l8 -8 M6 10l4 -4" stroke="#6682a0" stroke-width="1.7"/>
+    </pattern>
+    <clipPath id="bar"><rect x="44" y="88" width="1112" height="32" rx="4"/></clipPath>
   </defs>
-  <rect width="1200" height="320" rx="20" fill="url(#night)"/>
-  <rect width="1200" height="320" rx="20" fill="url(#dots)"/>
-  <g font-family="system-ui, sans-serif">
-    <rect x="65" y="59" width="26" height="26" rx="7" fill="#6defcc"/>
-    <path d="M68 72h5l3-8 4 16 3-8h5" stroke="#0e3140" stroke-width="2" fill="none"/>
-    <text x="108" y="79" letter-spacing="4" fill="#7fe7ce" font-size="17" font-weight="600">FIRMWARE RESEARCH</text>
-    <text x="60" y="178" fill="#f0fafa" font-weight="700" font-size="84" letter-spacing="-4">Inverter Atlas</text>
-    <text x="67" y="233" fill="#c2dce1" font-size="26">Read the code. Trace the signals.</text>
-  </g>
-  <g fill="none" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
-    <path stroke="#73e6c7" d="M662 167c32 0 36-94 70-94s36 185 72 185 37-91 73-91h50"/>
-    <path stroke="#ffc57e" stroke-dasharray="5 7" d="M662 167h18v-27h14v-33h16V84h19v-9h14v16h13v42h10v65h15v45h15v12h23v-18h15v-39h16v-28h40"/>
-    <g transform="translate(891 58) skewY(-7)">
-      <rect x="14" y="15" width="153" height="219" rx="12" fill="#173b49" stroke="#5b929a"/>
-      <rect width="150" height="220" rx="12" fill="url(#steel)" stroke="#b8efea"/>
-      <path d="M2 149h146" stroke="#305963"/>
-      <circle cx="75" cy="76" r="44" fill="#0b293b" stroke="#ffbb6d"/>
-      <rect x="48" y="58" width="53" height="31" rx="4" stroke="#76e5c8" stroke-width="2"/>
-      <path d="M54 75h10l7-8 9 14 6-6h9M61 100h1m8 0h1m8 0h1m8 0h1" stroke="#73e6c7"/>
-      <path d="M26 177h98M26 188h98" stroke="#315a63"/>
+  <rect width="1200" height="234" rx="14" fill="#0e1d30"/>
+  <g font-family="ui-monospace, Menlo, Consolas, monospace">
+    <text x="44" y="53" fill="#ecf4ff" font-weight="bold" font-size="24">HESP / 8.32.121</text>
+    <text x="315" y="52" fill="#9eb6d0" font-size="18" letter-spacing="1.7">MAIN IMAGE COMPOSITION</text>
+    <text x="1156" y="53" text-anchor="end" fill="#e2ecf7" font-size="21">475,136 bytes</text>
+    <g clip-path="url(#bar)">
+      <rect x="44" y="88" width="715.09" height="32" fill="#56d7bc"/>
+      <rect x="759.09" y="88" width="13.55" height="32" fill="#f8bd67"/>
+      <rect x="772.64" y="88" width="383.36" height="32" fill="url(#hatch)"/>
     </g>
-    <path d="M1060 160h28v-44h36v44h32" stroke="#ffbb6d"/>
+    <g font-size="18" fill="#c4d4e5">
+      <rect x="44" y="158" width="12" height="12" fill="#56d7bc"/><text x="70" y="170">ASSEMBLED CODE</text>
+      <rect x="416" y="158" width="12" height="12" fill="#f8bd67"/><text x="442" y="170">STARTUP RECORDS</text>
+      <rect x="782" y="158" width="12" height="12" fill="url(#hatch)"/><text x="808" y="170">OTHER / UNCLASSIFIED</text>
+    </g>
+    <g font-size="22" fill="#f4f8fd">
+      <text x="70" y="204">305,546 bytes</text><text x="442" y="204">5,788 bytes</text><text x="808" y="204">163,802 bytes</text>
+    </g>
   </g>
 </svg>
